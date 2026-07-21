@@ -13,5 +13,6 @@ spring:
     show-sql: true
 
 
-server:
-  port: 8080
+springdoc:
+  api-docs:
+    path: /v3/api-docs
