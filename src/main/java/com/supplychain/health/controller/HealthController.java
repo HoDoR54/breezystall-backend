@@ -1,8 +1,8 @@
-package com.supplychain.common.controller;
+package com.supplychain.health.controller;
 
-import com.supplychain.common.dto.HealthResponse;
-import com.supplychain.common.mapper.HealthMapper;
-import com.supplychain.common.service.HealthService;
+import com.supplychain.health.dto.HealthResponse;
+import com.supplychain.health.mapper.HealthMapper;
+import com.supplychain.health.service.HealthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;

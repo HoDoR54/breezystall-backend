@@ -1,6 +1,6 @@
-package com.supplychain.common.mapper;
+package com.supplychain.health.mapper;
 
-import com.supplychain.common.dto.HealthResponse;
+import com.supplychain.health.dto.HealthResponse;
 import org.springframework.stereotype.Component;
 
 @Component

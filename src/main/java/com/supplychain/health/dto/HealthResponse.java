@@ -1,4 +1,4 @@
-package com.supplychain.common.dto;
+package com.supplychain.health.dto;
 
 public record HealthResponse(
         String status,

@@ -1,4 +1,4 @@
-package com.supplychain.common.service;
+package com.supplychain.health.service;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
