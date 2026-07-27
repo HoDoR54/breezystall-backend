@@ -1,4 +1,4 @@
-package com.supplychain.rbac.entity;
+package com.supplychain.platformrbac.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
@@ -6,28 +6,31 @@ import jakarta.validation.constraints.Pattern;
 import lombok.*;
 
 import java.time.Instant;
-import java.util.UUID;
-
-import java.util.Set;
 import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 
 @Entity
 @Table(
-        name = "permissions",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"resource", "action"})
+        name = "platform_permissions",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uc_platform_permissions_resource_action",
+                columnNames = {"resource", "action"}
+        )
 )
 @Getter
 @Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class Permission {
+public class PlatformPermission {
 
     private static final String SNAKE_CASE =
             "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$";
 
     @Id
     @GeneratedValue
+    @Column(name = "id", nullable = false)
     private UUID id;
 
     @NotBlank
@@ -35,7 +38,7 @@ public class Permission {
             regexp = SNAKE_CASE,
             message = "Resource must be lower snake_case."
     )
-    @Column(nullable = false, length = 100)
+    @Column(name = "resource", nullable = false, length = 100)
     private String resource;
 
     @NotBlank
@@ -43,31 +46,31 @@ public class Permission {
             regexp = SNAKE_CASE,
             message = "Action must be lower snake_case."
     )
-    @Column(nullable = false, length = 50)
+    @Column(name = "action", nullable = false, length = 50)
     private String action;
 
-    @Column(length = 255)
+    @Column(name = "description", length = 255)
     private String description;
 
-    @Column(nullable = false, updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    @Column(nullable = false)
+    @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
     @OneToMany(mappedBy = "permission", fetch = FetchType.LAZY)
     @Builder.Default
-    private Set<RolePermission> rolePermissions = new HashSet<>();
+    private Set<PlatformRolePermission> rolePermissions = new HashSet<>();
 
     @PrePersist
-    void onCreate() {
+    protected void onCreate() {
         Instant now = Instant.now();
         createdAt = now;
         updatedAt = now;
     }
 
     @PreUpdate
-    void onUpdate() {
+    protected void onUpdate() {
         updatedAt = Instant.now();
     }
 

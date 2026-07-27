@@ -1,6 +1,6 @@
 package com.supplychain.common.security;
 
-import com.supplychain.user.entity.User;
+import com.supplychain.user.entity.PlatformUser;
 import com.supplychain.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -16,7 +16,7 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String email) {
 
-        User user = userService.findByEmail(email);
+        PlatformUser user = userService.findByEmail(email);
 
         return UserPrincipal.from(user);
     }

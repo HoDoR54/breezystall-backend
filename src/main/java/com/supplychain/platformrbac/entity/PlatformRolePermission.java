@@ -1,4 +1,4 @@
-package com.supplychain.rbac.entity;
+package com.supplychain.platformrbac.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -16,7 +16,7 @@ import java.util.UUID;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class RolePermission {
+public class PlatformRolePermission {
 
     @Id
     @GeneratedValue
@@ -24,11 +24,11 @@ public class RolePermission {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "role_id")
-    private Role role;
+    private PlatformRole role;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "permission_id")
-    private Permission permission;
+    private PlatformPermission permission;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

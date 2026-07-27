@@ -1,13 +1,13 @@
 package com.supplychain.user.repository;
 
-import com.supplychain.user.entity.User;
+import com.supplychain.user.entity.PlatformUser;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 
-public interface UserRepository extends JpaRepository<User, Long> {
+public interface UserRepository extends JpaRepository<PlatformUser, Long> {
 
-    Optional<User> findByEmail(String email);
+    Optional<PlatformUser> findByEmail(String email);
 
     boolean existsByEmail(String email);
 

@@ -1,7 +1,7 @@
 package com.supplychain.common.security;
 
 import com.supplychain.common.type.UserType;
-import com.supplychain.user.entity.User;
+import com.supplychain.user.entity.PlatformUser;
 import lombok.Builder;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
@@ -23,7 +23,7 @@ public class UserPrincipal implements UserDetails {
     private final boolean enabled;
     private final String password;
 
-    public static UserPrincipal from(User user) {
+    public static UserPrincipal from(PlatformUser user) {
         return UserPrincipal.builder()
                 .userId(user.getId())
                 .roleId(user.getRole().getId())
