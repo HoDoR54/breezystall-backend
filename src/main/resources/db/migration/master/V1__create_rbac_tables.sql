@@ -1,29 +1,33 @@
 CREATE TABLE platform_permissions
 (
     id          UUID                           NOT NULL,
+    created_at  TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
+    updated_at  TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
     resource    VARCHAR(100)                   NOT NULL,
     action      VARCHAR(50)                    NOT NULL,
     description VARCHAR(255),
-    created_at  TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
-    updated_at  TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
     CONSTRAINT pk_platform_permissions PRIMARY KEY (id)
 );
 
 CREATE TABLE platform_roles
 (
     id          UUID                           NOT NULL,
+    created_at  TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
+    updated_at  TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
     name        VARCHAR(100)                   NOT NULL,
     description VARCHAR(255),
     system      BOOLEAN                        NOT NULL,
     active      BOOLEAN                        NOT NULL,
-    created_at  TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
-    updated_at  TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
     CONSTRAINT pk_platform_roles PRIMARY KEY (id)
 );
 
 CREATE TABLE platform_users
 (
     id             UUID                           NOT NULL,
+    created_by     UUID,
+    updated_by     UUID,
+    created_at     TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
+    updated_at     TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
     first_name     VARCHAR(100)                   NOT NULL,
     last_name      VARCHAR(100)                   NOT NULL,
     email          VARCHAR(255)                   NOT NULL,
@@ -31,8 +35,6 @@ CREATE TABLE platform_users
     role_id        UUID                           NOT NULL,
     enabled        BOOLEAN                        NOT NULL,
     email_verified BOOLEAN                        NOT NULL,
-    created_at     TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
-    updated_at     TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
     CONSTRAINT pk_platform_users PRIMARY KEY (id)
 );
 

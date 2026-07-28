@@ -1,6 +1,6 @@
-package com.supplychain.user.repository;
+package com.supplychain.platformuser.repository;
 
-import com.supplychain.user.entity.PlatformUser;
+import com.supplychain.platformuser.entity.PlatformUser;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

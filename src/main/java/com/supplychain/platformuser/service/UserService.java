@@ -1,8 +1,8 @@
-package com.supplychain.user.service;
+package com.supplychain.platformuser.service;
 
 import com.supplychain.common.exception.ResourceNotFoundException;
-import com.supplychain.user.entity.PlatformUser;
-import com.supplychain.user.repository.UserRepository;
+import com.supplychain.platformuser.entity.PlatformUser;
+import com.supplychain.platformuser.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

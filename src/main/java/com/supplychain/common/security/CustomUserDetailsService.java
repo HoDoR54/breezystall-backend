@@ -1,7 +1,7 @@
 package com.supplychain.common.security;
 
-import com.supplychain.user.entity.PlatformUser;
-import com.supplychain.user.service.UserService;
+import com.supplychain.platformuser.entity.PlatformUser;
+import com.supplychain.platformuser.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
