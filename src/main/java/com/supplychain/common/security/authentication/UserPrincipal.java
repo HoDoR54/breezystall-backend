@@ -1,7 +1,7 @@
 package com.supplychain.common.security.authentication;
 
 import com.supplychain.common.type.UserType;
-import com.supplychain.platformuser.entity.PlatformUser;
+import com.supplychain.platform.user.entity.PlatformUser;
 import lombok.Builder;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;

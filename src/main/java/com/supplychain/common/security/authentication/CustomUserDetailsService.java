@@ -1,8 +1,8 @@
 package com.supplychain.common.security.authentication;
 
-import com.supplychain.platformrbac.service.PlatformRolePermissionService;
-import com.supplychain.platformuser.entity.PlatformUser;
-import com.supplychain.platformuser.service.PlatformUserService;
+import com.supplychain.platform.rbac.service.PlatformRolePermissionService;
+import com.supplychain.platform.user.entity.PlatformUser;
+import com.supplychain.platform.user.service.PlatformUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
