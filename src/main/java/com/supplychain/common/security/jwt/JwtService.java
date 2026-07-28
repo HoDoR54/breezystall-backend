@@ -1,5 +1,7 @@
-package com.supplychain.common.security;
+package com.supplychain.common.security.jwt;
 
+import com.supplychain.common.security.authentication.JwtAuthenticationException;
+import com.supplychain.common.security.authentication.UserPrincipal;
 import com.supplychain.common.type.UserType;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;

@@ -1,4 +1,4 @@
-package com.supplychain.common.security;
+package com.supplychain.common.security.authentication;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.supplychain.common.response.ErrorResponse;

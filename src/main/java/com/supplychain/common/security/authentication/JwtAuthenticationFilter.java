@@ -1,5 +1,6 @@
-package com.supplychain.common.security;
+package com.supplychain.common.security.authentication;
 
+import com.supplychain.common.security.jwt.JwtService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

@@ -1,4 +1,4 @@
-package com.supplychain.common.security;
+package com.supplychain.common.security.authentication;
 
 import org.springframework.security.core.AuthenticationException;
 

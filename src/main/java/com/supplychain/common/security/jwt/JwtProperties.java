@@ -1,4 +1,4 @@
-package com.supplychain.common.security;
+package com.supplychain.common.security.jwt;
 
 import lombok.Getter;
 import lombok.Setter;

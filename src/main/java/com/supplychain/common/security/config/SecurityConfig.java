@@ -1,9 +1,9 @@
-package com.supplychain.common.config;
+package com.supplychain.common.security.config;
 
-import com.supplychain.common.security.JwtAuthenticationEntryPoint;
-import com.supplychain.common.security.JwtAuthenticationFilter;
-import com.supplychain.common.security.JwtProperties;
-import com.supplychain.common.security.CustomUserDetailsService;
+import com.supplychain.common.security.authentication.JwtAuthenticationEntryPoint;
+import com.supplychain.common.security.authentication.JwtAuthenticationFilter;
+import com.supplychain.common.security.jwt.JwtProperties;
+import com.supplychain.common.security.authentication.CustomUserDetailsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -12,6 +12,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -22,6 +23,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 @EnableConfigurationProperties(JwtProperties.class)
 @RequiredArgsConstructor
 public class SecurityConfig {

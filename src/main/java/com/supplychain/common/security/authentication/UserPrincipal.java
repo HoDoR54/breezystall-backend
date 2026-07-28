@@ -1,4 +1,4 @@
-package com.supplychain.common.security;
+package com.supplychain.common.security.authentication;
 
 import com.supplychain.common.type.UserType;
 import com.supplychain.platformuser.entity.PlatformUser;
