@@ -1,5 +1,8 @@
 package com.supplychain.platformrbac.service;
 
+import com.supplychain.common.exception.ResourceNotFoundException;
+import com.supplychain.platformrbac.dto.req.GrantAllPermissionsRequest;
+import com.supplychain.platformrbac.dto.req.GrantPermissionRequest;
 import com.supplychain.platformrbac.entity.PlatformPermission;
 import com.supplychain.platformrbac.entity.PlatformRole;
 import com.supplychain.platformrbac.entity.PlatformRolePermission;
@@ -9,12 +12,22 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Set;
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 public class PlatformRolePermissionService {
 
+    private static final String ROLE_NOT_FOUND = "ROLE_NOT_FOUND";
+    private static final String PERMISSION_NOT_FOUND = "PERMISSION_NOT_FOUND";
+
+
     private final PlatformPermissionRepository permissionRepository;
     private final PlatformRolePermissionRepository rolePermissionRepository;
+
+    private final PlatformRoleService roleService;
+
 
     public PlatformRolePermission save(
             PlatformRolePermission rolePermission
@@ -22,21 +35,43 @@ public class PlatformRolePermissionService {
         return rolePermissionRepository.save(rolePermission);
     }
 
+
     public boolean exists(
             PlatformRole role,
             PlatformPermission permission
     ) {
-        return rolePermissionRepository.existsByRoleAndPermission(role, permission);
+
+        return rolePermissionRepository
+                .existsByRoleAndPermission(
+                        role,
+                        permission
+                );
     }
 
+
+    public Set<String> getPermissionKeys(UUID roleId) {
+
+        return Set.copyOf(
+                rolePermissionRepository.findPermissionKeysByRoleId(roleId)
+        );
+    }
+
+
     @Transactional
-    public void grantAllPermissions(PlatformRole role) {
+    public void grantAllPermissions(
+            GrantAllPermissionsRequest request
+    ) {
+
+        PlatformRole role =
+                roleService.findById(request.roleId());
+
 
         for (PlatformPermission permission : permissionRepository.findAll()) {
 
             if (exists(role, permission)) {
                 continue;
             }
+
 
             save(
                     PlatformRolePermission.builder()
@@ -47,15 +82,31 @@ public class PlatformRolePermissionService {
         }
     }
 
+
     @Transactional
     public void grantPermission(
-            PlatformRole role,
-            PlatformPermission permission
+            GrantPermissionRequest request
     ) {
+
+        PlatformRole role =
+                roleService.findById(request.roleId());
+
+
+        PlatformPermission permission =
+                permissionRepository.findById(request.permissionId())
+                        .orElseThrow(() ->
+                                ResourceNotFoundException.of(
+                                        "PlatformPermission",
+                                        request.permissionId(),
+                                        PERMISSION_NOT_FOUND
+                                )
+                        );
+
 
         if (exists(role, permission)) {
             return;
         }
+
 
         save(
                 PlatformRolePermission.builder()

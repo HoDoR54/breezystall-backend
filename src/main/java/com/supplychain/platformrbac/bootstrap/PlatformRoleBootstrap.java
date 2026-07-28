@@ -1,7 +1,7 @@
 package com.supplychain.platformrbac.bootstrap;
 
 import com.supplychain.common.database.bootstrap.BootstrapTask;
-import com.supplychain.platformrbac.entity.PlatformRole;
+import com.supplychain.platformrbac.dto.req.CreatePlatformRoleRequest;
 import com.supplychain.platformrbac.service.PlatformRoleService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.annotation.Order;
@@ -14,6 +14,7 @@ public class PlatformRoleBootstrap implements BootstrapTask {
 
     private final PlatformRoleService roleService;
 
+
     @Override
     public void execute() {
 
@@ -21,8 +22,9 @@ public class PlatformRoleBootstrap implements BootstrapTask {
             return;
         }
 
-        roleService.save(
-                PlatformRole.builder()
+
+        roleService.create(
+                CreatePlatformRoleRequest.builder()
                         .name("SUPER_ADMIN")
                         .description("Platform Super Administrator")
                         .system(true)

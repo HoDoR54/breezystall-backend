@@ -1,6 +1,7 @@
 package com.supplychain.platformrbac.bootstrap;
 
 import com.supplychain.common.database.bootstrap.BootstrapTask;
+import com.supplychain.platformrbac.dto.req.GrantAllPermissionsRequest;
 import com.supplychain.platformrbac.entity.PlatformRole;
 import com.supplychain.platformrbac.service.PlatformRolePermissionService;
 import com.supplychain.platformrbac.service.PlatformRoleService;
@@ -18,7 +19,15 @@ public class PlatformRolePermissionBootstrap implements BootstrapTask {
 
     @Override
     public void execute() {
-        PlatformRole superAdmin = roleService.findByName("SUPER_ADMIN");
-        rolePermissionService.grantAllPermissions(superAdmin);
+
+        PlatformRole superAdmin =
+                roleService.findByName("SUPER_ADMIN");
+
+
+        rolePermissionService.grantAllPermissions(
+                GrantAllPermissionsRequest.builder()
+                        .roleId(superAdmin.getId())
+                        .build()
+        );
     }
 }

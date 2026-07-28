@@ -1,6 +1,7 @@
 package com.supplychain.health.controller;
 
-import com.supplychain.health.dto.HealthResponse;
+import com.supplychain.common.security.authorization.RequirePermission;
+import com.supplychain.health.dto.res.HealthResponse;
 import com.supplychain.health.mapper.HealthMapper;
 import com.supplychain.health.service.HealthService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,6 +30,7 @@ public class HealthController {
         this.healthMapper = healthMapper;
     }
 
+    @RequirePermission(resource = "health", action = "check")
     @Operation(
             summary = "Get health status",
             description = "Returns the health status of the backend."

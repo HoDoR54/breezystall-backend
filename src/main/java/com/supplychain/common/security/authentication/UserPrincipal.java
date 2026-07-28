@@ -5,11 +5,13 @@ import com.supplychain.platformuser.entity.PlatformUser;
 import lombok.Builder;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
-import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Getter
 @Builder
@@ -23,19 +25,27 @@ public class UserPrincipal implements UserDetails {
     private final boolean enabled;
     private final String password;
 
-    public static UserPrincipal from(PlatformUser user) {
+    // "resource:action" strings — loaded from the DB at login, carried
+    // in the JWT thereafter so the auth filter never hits the DB.
+    @Builder.Default
+    private final Set<String> permissions = Set.of();
+
+    public static UserPrincipal from(PlatformUser user, Set<String> permissions) {
         return UserPrincipal.builder()
                 .userId(user.getId())
                 .roleId(user.getRole().getId())
                 .email(user.getEmail())
                 .enabled(user.isEnabled())
                 .password(user.getPasswordHash())
+                .permissions(permissions == null ? Set.of() : Set.copyOf(permissions))
                 .build();
     }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of();
+        return permissions.stream()
+                .map(SimpleGrantedAuthority::new)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @Override

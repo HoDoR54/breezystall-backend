@@ -18,6 +18,8 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -29,6 +31,7 @@ public class JwtService {
     private static final String CLAIM_EMAIL = "email";
     private static final String CLAIM_TYPE = "type";
     private static final String CLAIM_ENABLED = "enabled";
+    private static final String CLAIM_PERMISSIONS = "permissions";
     private static final String TOKEN_PURPOSE_CLAIM = "purpose";
     private static final String PURPOSE_ACCESS = "access";
     private static final String PURPOSE_REFRESH = "refresh";
@@ -55,6 +58,7 @@ public class JwtService {
                 .claim(CLAIM_TENANT_ID, principal.getTenantId() != null ? principal.getTenantId().toString() : null)
                 .claim(CLAIM_TYPE, principal.getType().name())
                 .claim(CLAIM_ENABLED, principal.isEnabled())
+                .claim(CLAIM_PERMISSIONS, List.copyOf(principal.getPermissions()))
                 .signWith(signingKey)
                 .compact();
     }
@@ -79,7 +83,6 @@ public class JwtService {
         try {
             return extractClaims(token).getExpiration().before(new Date());
         } catch (JwtAuthenticationException ex) {
-            // A token that fails to parse is treated as expired/unusable.
             return true;
         }
     }
@@ -111,6 +114,7 @@ public class JwtService {
         }
     }
 
+    @SuppressWarnings("unchecked")
     public UserPrincipal extractPrincipal(String token) {
         Claims claims = extractClaims(token);
 
@@ -120,6 +124,7 @@ public class JwtService {
 
         String tenantIdClaim = claims.get(CLAIM_TENANT_ID, String.class);
         String roleIdClaim = claims.get(CLAIM_ROLE_ID, String.class);
+        List<String> permissionsClaim = claims.get(CLAIM_PERMISSIONS, List.class);
 
         return UserPrincipal.builder()
                 .userId(UUID.fromString(claims.getSubject()))
@@ -128,6 +133,7 @@ public class JwtService {
                 .email(claims.get(CLAIM_EMAIL, String.class))
                 .type(UserType.valueOf(claims.get(CLAIM_TYPE, String.class)))
                 .enabled(Boolean.TRUE.equals(claims.get(CLAIM_ENABLED, Boolean.class)))
+                .permissions(permissionsClaim != null ? Set.copyOf(permissionsClaim) : Set.of())
                 .build();
     }
 
