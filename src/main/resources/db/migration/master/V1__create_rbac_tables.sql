@@ -38,17 +38,17 @@ CREATE TABLE platform_users
     CONSTRAINT pk_platform_users PRIMARY KEY (id)
 );
 
-CREATE TABLE role_permissions
+CREATE TABLE platform_role_permissions
 (
     id            UUID                           NOT NULL,
     role_id       UUID                           NOT NULL,
     permission_id UUID                           NOT NULL,
     created_at    TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
-    CONSTRAINT pk_role_permissions PRIMARY KEY (id)
+    CONSTRAINT pk_platform_role_permissions PRIMARY KEY (id)
 );
 
-ALTER TABLE role_permissions
-    ADD CONSTRAINT uc_e8ecd47e0540a13a477a6fe0e UNIQUE (role_id, permission_id);
+ALTER TABLE platform_role_permissions
+    ADD CONSTRAINT uc_platform_role_permissions_role_permission UNIQUE (role_id, permission_id);
 
 ALTER TABLE platform_permissions
     ADD CONSTRAINT uc_platform_permissions_resource_action UNIQUE (resource, action);
@@ -60,10 +60,13 @@ ALTER TABLE platform_users
     ADD CONSTRAINT uc_platform_users_email UNIQUE (email);
 
 ALTER TABLE platform_users
-    ADD CONSTRAINT FK_PLATFORM_USERS_ON_ROLE FOREIGN KEY (role_id) REFERENCES platform_roles (id);
+    ADD CONSTRAINT FK_PLATFORM_USERS_ON_ROLE
+        FOREIGN KEY (role_id) REFERENCES platform_roles (id);
 
-ALTER TABLE role_permissions
-    ADD CONSTRAINT FK_ROLE_PERMISSIONS_ON_PERMISSION FOREIGN KEY (permission_id) REFERENCES platform_permissions (id);
+ALTER TABLE platform_role_permissions
+    ADD CONSTRAINT FK_ROLE_PERMISSIONS_ON_PERMISSION
+        FOREIGN KEY (permission_id) REFERENCES platform_permissions (id);
 
-ALTER TABLE role_permissions
-    ADD CONSTRAINT FK_ROLE_PERMISSIONS_ON_ROLE FOREIGN KEY (role_id) REFERENCES platform_roles (id);
+ALTER TABLE platform_role_permissions
+    ADD CONSTRAINT FK_ROLE_PERMISSIONS_ON_ROLE
+        FOREIGN KEY (role_id) REFERENCES platform_roles (id);

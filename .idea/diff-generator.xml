@@ -3,5 +3,7 @@
   <component name="DiffGenerationConfig">
     <option name="snapshotDb" value="false" />
     <option name="snapshotModelValue" value="supply-chain-ops-backend:supply-chain-ops-backend" />
+    <option name="sourceModelValue" value="supply-chain-ops-backend:supply-chain-ops-backend" />
+    <option name="targetDbValue" value="cdaa8141-36fd-4b5d-883a-33622d962660" />
   </component>
 </project>

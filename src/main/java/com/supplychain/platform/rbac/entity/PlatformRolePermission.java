@@ -8,7 +8,7 @@ import java.util.UUID;
 
 @Entity
 @Table(
-        name = "role_permissions",
+        name = "platform_role_permissions",
         uniqueConstraints = @UniqueConstraint(columnNames = {"role_id", "permission_id"})
 )
 @Getter
