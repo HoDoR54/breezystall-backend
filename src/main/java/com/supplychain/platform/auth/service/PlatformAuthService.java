@@ -10,4 +10,6 @@ public interface PlatformAuthService {
     LoginResponse login(LoginRequest request);
 
     AuthenticatedUserResponse me(UserPrincipal principal);
+
+    LoginResponse refresh (String refreshToken);
 }

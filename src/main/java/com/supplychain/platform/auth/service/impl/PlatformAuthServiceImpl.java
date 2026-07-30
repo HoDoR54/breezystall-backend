@@ -6,8 +6,10 @@ import com.supplychain.common.security.jwt.JwtService;
 import com.supplychain.platform.auth.dto.req.LoginRequest;
 import com.supplychain.platform.auth.dto.res.AuthenticatedUserResponse;
 import com.supplychain.platform.auth.dto.res.LoginResponse;
+import com.supplychain.platform.auth.entity.PlatformRefreshToken;
 import com.supplychain.platform.auth.mapper.PlatformAuthMapper;
 import com.supplychain.platform.auth.service.PlatformAuthService;
+import com.supplychain.platform.auth.service.RefreshTokenService;
 import com.supplychain.platform.rbac.service.PlatformRolePermissionService;
 import com.supplychain.platform.user.entity.PlatformUser;
 import com.supplychain.platform.user.service.PlatformUserService;
@@ -29,6 +31,7 @@ public class PlatformAuthServiceImpl implements PlatformAuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final PlatformAuthMapper authMapper;
+    private final RefreshTokenService refreshTokenService;
 
     @Override
     public LoginResponse login(LoginRequest request) {
@@ -70,6 +73,13 @@ public class PlatformAuthServiceImpl implements PlatformAuthService {
         String refreshToken =
                 jwtService.generateRefreshToken(principal);
 
+
+        refreshTokenService.save(
+                user,
+                refreshToken,
+                jwtService.getRefreshTokenExpirationSeconds()
+        );
+
         return LoginResponse.builder()
                 .accessToken(accessToken)
                 .refreshToken(refreshToken)
@@ -101,5 +111,75 @@ public class PlatformAuthServiceImpl implements PlatformAuthService {
                 user,
                 principal.getPermissions()
         );
+    }
+
+    @Override
+    @Transactional
+    public LoginResponse refresh(
+            String rawRefreshToken
+    ) {
+
+
+        PlatformRefreshToken stored =
+                refreshTokenService.verify(
+                        rawRefreshToken
+                );
+
+
+        PlatformUser user =
+                stored.getUser();
+
+
+        Set<String> permissions =
+                rolePermissionService.getPermissionKeys(
+                        user.getRole().getId()
+                );
+
+
+        UserPrincipal principal =
+                UserPrincipal.from(
+                        user,
+                        permissions
+                );
+
+
+        // revoke old token
+        refreshTokenService.revoke(
+                stored
+        );
+
+
+        String newAccess =
+                jwtService.generateAccessToken(
+                        principal
+                );
+
+
+        String newRefresh =
+                jwtService.generateRefreshToken(
+                        principal
+                );
+
+
+        refreshTokenService.save(
+                user,
+                newRefresh,
+                jwtService.getRefreshTokenExpirationSeconds()
+        );
+
+
+        return LoginResponse.builder()
+                .accessToken(newAccess)
+                .refreshToken(newRefresh)
+                .expiresIn(
+                        jwtService.getAccessTokenExpirationSeconds()
+                )
+                .user(
+                        authMapper.toAuthenticatedUser(
+                                user,
+                                permissions
+                        )
+                )
+                .build();
     }
 }
