@@ -137,4 +137,10 @@ public class JwtService {
                 .build();
     }
 
+    public long getAccessTokenExpirationSeconds() {
+        return jwtProperties
+                .getAccessTokenExpiration()
+                .toSeconds();
+    }
+
 }

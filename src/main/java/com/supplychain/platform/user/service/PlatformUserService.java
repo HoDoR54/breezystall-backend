@@ -7,6 +7,8 @@ import com.supplychain.platform.user.repository.PlatformUserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 public class PlatformUserService {
@@ -49,5 +51,17 @@ public class PlatformUserService {
 
 
         return platformUserRepository.save(user);
+    }
+
+    public PlatformUser findById(UUID id) {
+
+        return platformUserRepository.findById(id)
+                .orElseThrow(() ->
+                        ResourceNotFoundException.of(
+                                "PlatformUser",
+                                id,
+                                USER_NOT_FOUND
+                        )
+                );
     }
 }

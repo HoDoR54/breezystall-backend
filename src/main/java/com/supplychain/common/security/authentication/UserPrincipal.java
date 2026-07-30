@@ -30,14 +30,19 @@ public class UserPrincipal implements UserDetails {
     @Builder.Default
     private final Set<String> permissions = Set.of();
 
-    public static UserPrincipal from(PlatformUser user, Set<String> permissions) {
+    public static UserPrincipal from(
+            PlatformUser user,
+            Set<String> permissions
+    ) {
         return UserPrincipal.builder()
                 .userId(user.getId())
                 .roleId(user.getRole().getId())
+                .tenantId(null)
                 .email(user.getEmail())
+                .type(UserType.PLATFORM)
                 .enabled(user.isEnabled())
                 .password(user.getPasswordHash())
-                .permissions(permissions == null ? Set.of() : Set.copyOf(permissions))
+                .permissions(permissions)
                 .build();
     }
 

@@ -12,43 +12,38 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 @Component
-@Order(4)
+@Order(2)
 @RequiredArgsConstructor
 public class PlatformUserBootstrap implements BootstrapTask {
 
-    private final PlatformUserService userService;
+    private final PlatformUserService platformUserService;
     private final PlatformRoleService roleService;
     private final PasswordEncoder passwordEncoder;
 
-
-    @Value("${SUPER_ADMIN_EMAIL}")
-    private String email;
-
-
     @Value("${SUPER_ADMIN_PASSWORD}")
-    private String password;
+    private String superAdminPassword;
 
 
     @Override
     public void execute() {
 
-        if (userService.existsByEmail(email)) {
-            return;
-        }
-
-
         PlatformRole superAdmin =
                 roleService.findByName("SUPER_ADMIN");
 
 
-        userService.create(
-                CreatePlatformUserRequest.builder()
-                        .firstName("Super")
-                        .lastName("Admin")
-                        .email(email)
-                        .passwordHash(password)
-                        .role(superAdmin)
-                        .build()
-        );
+        if (!platformUserService.existsByEmail("hponetaukyou@gmail.com")) {
+
+            platformUserService.create(
+                    CreatePlatformUserRequest.builder()
+                            .firstName("Super")
+                            .lastName("Admin")
+                            .email("hponetaukyou@gmail.com")
+                            .passwordHash(
+                                    passwordEncoder.encode(superAdminPassword)
+                            )
+                            .role(superAdmin)
+                            .build()
+            );
+        }
     }
 }
