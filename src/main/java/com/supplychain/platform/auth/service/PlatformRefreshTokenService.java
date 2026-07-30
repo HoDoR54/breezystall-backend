@@ -1,5 +1,6 @@
 package com.supplychain.platform.auth.service;
 
+import com.supplychain.common.exception.UnauthorizedException;
 import com.supplychain.common.security.token.TokenHashService;
 import com.supplychain.platform.auth.entity.PlatformRefreshToken;
 import com.supplychain.platform.auth.repository.PlatformRefreshTokenRepository;
@@ -8,19 +9,18 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-
 import java.time.Instant;
-import java.util.UUID;
-
 
 @Service
 @RequiredArgsConstructor
-public class RefreshTokenService {
+public class PlatformRefreshTokenService {
+
+    private static final String INVALID_REFRESH_TOKEN =
+            "AUTH_INVALID_REFRESH_TOKEN";
 
 
     private final PlatformRefreshTokenRepository repository;
     private final TokenHashService hashService;
-
 
 
     @Transactional
@@ -45,40 +45,70 @@ public class RefreshTokenService {
     }
 
 
-
-    @Transactional
+    @Transactional(readOnly = true)
     public PlatformRefreshToken verify(
             String rawToken
     ) {
 
-        PlatformRefreshToken token =
-                repository.findByTokenHash(
-                                hashService.hash(rawToken)
-                        )
+        String tokenHash =
+                hashService.hash(rawToken);
+
+
+        PlatformRefreshToken refreshToken =
+                repository.findByTokenHash(tokenHash)
                         .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Invalid refresh token"
+                                new UnauthorizedException(
+                                        "Invalid refresh token",
+                                        INVALID_REFRESH_TOKEN
                                 )
                         );
 
 
-        if (!token.isValid()) {
-            throw new RuntimeException(
-                    "Refresh token expired"
+        if (!refreshToken.isValid()) {
+            throw new UnauthorizedException(
+                    "Refresh token expired or revoked",
+                    INVALID_REFRESH_TOKEN
             );
         }
 
 
-        return token;
+        return refreshToken;
     }
-
 
 
     @Transactional
     public void revoke(
-            PlatformRefreshToken token
+            PlatformRefreshToken refreshToken
     ) {
-        token.revoke();
-        repository.save(token);
+
+        refreshToken.revoke();
+
+        repository.save(refreshToken);
+    }
+
+
+    @Transactional
+    public void revokeAllByUser(
+            PlatformUser user
+    ) {
+
+        repository.deleteAllByUserId(
+                user.getId()
+        );
+    }
+
+
+    @Transactional
+    public void delete(
+            PlatformRefreshToken refreshToken
+    ) {
+
+        repository.delete(refreshToken);
+    }
+
+    @Transactional
+    public void cleanup() {
+
+        repository.cleanup(Instant.now());
     }
 }

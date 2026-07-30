@@ -58,6 +58,9 @@ public class PlatformRefreshToken extends BaseEntity {
     @Column(nullable = false)
     private boolean revoked = false;
 
+    @Column(name = "revoked_at")
+    private Instant revokedAt;
+
 
     public boolean isValid() {
         return !revoked &&
@@ -67,5 +70,6 @@ public class PlatformRefreshToken extends BaseEntity {
 
     public void revoke() {
         this.revoked = true;
+        this.revokedAt = Instant.now();
     }
 }

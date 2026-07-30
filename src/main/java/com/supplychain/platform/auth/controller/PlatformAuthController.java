@@ -3,6 +3,7 @@ package com.supplychain.platform.auth.controller;
 import com.supplychain.common.constant.ApiPath;
 import com.supplychain.common.security.authentication.UserPrincipal;
 import com.supplychain.platform.auth.dto.req.LoginRequest;
+import com.supplychain.platform.auth.dto.req.LogoutRequest;
 import com.supplychain.platform.auth.dto.req.RefreshTokenRequest;
 import com.supplychain.platform.auth.dto.res.AuthenticatedUserResponse;
 import com.supplychain.platform.auth.dto.res.LoginResponse;
@@ -11,6 +12,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -56,6 +58,18 @@ public class PlatformAuthController {
         return platformAuthService.refresh(
                 request.refreshToken()
         );
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            summary = "logout",
+            description = "Revokes the current refresh token."
+    )
+    public void logout(
+            @Valid @RequestBody LogoutRequest request
+    ) {
+        platformAuthService.logout(request);
     }
 
 }

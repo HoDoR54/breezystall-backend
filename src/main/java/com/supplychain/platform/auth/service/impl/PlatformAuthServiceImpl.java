@@ -4,12 +4,13 @@ import com.supplychain.common.exception.UnauthorizedException;
 import com.supplychain.common.security.authentication.UserPrincipal;
 import com.supplychain.common.security.jwt.JwtService;
 import com.supplychain.platform.auth.dto.req.LoginRequest;
+import com.supplychain.platform.auth.dto.req.LogoutRequest;
 import com.supplychain.platform.auth.dto.res.AuthenticatedUserResponse;
 import com.supplychain.platform.auth.dto.res.LoginResponse;
 import com.supplychain.platform.auth.entity.PlatformRefreshToken;
 import com.supplychain.platform.auth.mapper.PlatformAuthMapper;
 import com.supplychain.platform.auth.service.PlatformAuthService;
-import com.supplychain.platform.auth.service.RefreshTokenService;
+import com.supplychain.platform.auth.service.PlatformRefreshTokenService;
 import com.supplychain.platform.rbac.service.PlatformRolePermissionService;
 import com.supplychain.platform.user.entity.PlatformUser;
 import com.supplychain.platform.user.service.PlatformUserService;
@@ -31,7 +32,7 @@ public class PlatformAuthServiceImpl implements PlatformAuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final PlatformAuthMapper authMapper;
-    private final RefreshTokenService refreshTokenService;
+    private final PlatformRefreshTokenService platformRefreshTokenService;
 
     @Override
     public LoginResponse login(LoginRequest request) {
@@ -74,7 +75,7 @@ public class PlatformAuthServiceImpl implements PlatformAuthService {
                 jwtService.generateRefreshToken(principal);
 
 
-        refreshTokenService.save(
+        platformRefreshTokenService.save(
                 user,
                 refreshToken,
                 jwtService.getRefreshTokenExpirationSeconds()
@@ -121,7 +122,7 @@ public class PlatformAuthServiceImpl implements PlatformAuthService {
 
 
         PlatformRefreshToken stored =
-                refreshTokenService.verify(
+                platformRefreshTokenService.verify(
                         rawRefreshToken
                 );
 
@@ -144,7 +145,7 @@ public class PlatformAuthServiceImpl implements PlatformAuthService {
 
 
         // revoke old token
-        refreshTokenService.revoke(
+        platformRefreshTokenService.revoke(
                 stored
         );
 
@@ -161,7 +162,7 @@ public class PlatformAuthServiceImpl implements PlatformAuthService {
                 );
 
 
-        refreshTokenService.save(
+        platformRefreshTokenService.save(
                 user,
                 newRefresh,
                 jwtService.getRefreshTokenExpirationSeconds()
@@ -181,5 +182,22 @@ public class PlatformAuthServiceImpl implements PlatformAuthService {
                         )
                 )
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public void logout(
+            LogoutRequest request
+    ) {
+
+        PlatformRefreshToken refreshToken =
+                platformRefreshTokenService.verify(
+                        request.refreshToken()
+                );
+
+
+        platformRefreshTokenService.revoke(
+                refreshToken
+        );
     }
 }
