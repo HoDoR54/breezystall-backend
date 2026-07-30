@@ -32,13 +32,9 @@ public class HealthController {
 
     @RequirePermission(resource = "health", action = "check")
     @Operation(
-            summary = "Get health status",
-            description = "Returns the health status of the backend."
+            summary = "get health status",
+            description = "returns the health status of the backend."
     )
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Success"),
-            @ApiResponse(responseCode = "500", description = "Internal server error")
-    })
     @GetMapping
     public HealthResponse health() {
 

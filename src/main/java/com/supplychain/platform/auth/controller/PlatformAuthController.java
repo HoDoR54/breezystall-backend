@@ -6,6 +6,7 @@ import com.supplychain.platform.auth.dto.req.LoginRequest;
 import com.supplychain.platform.auth.dto.res.AuthenticatedUserResponse;
 import com.supplychain.platform.auth.dto.res.LoginResponse;
 import com.supplychain.platform.auth.service.PlatformAuthService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,6 +19,10 @@ public class PlatformAuthController {
     private final PlatformAuthService platformAuthService;
 
     @PostMapping("/login")
+    @Operation(
+            summary = "login",
+            description = "login using email and password."
+    )
     public LoginResponse login(
             @Valid @RequestBody LoginRequest request
     ) {
@@ -25,6 +30,10 @@ public class PlatformAuthController {
     }
 
     @GetMapping("/me")
+    @Operation(
+            summary = "get my profile",
+            description = "get the detailed information of the currently logged in user."
+    )
     public AuthenticatedUserResponse me(
             @AuthenticationPrincipal UserPrincipal principal
     ) {
