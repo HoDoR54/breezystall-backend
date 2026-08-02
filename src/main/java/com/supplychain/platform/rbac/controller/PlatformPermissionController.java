@@ -1,5 +1,6 @@
 package com.supplychain.platform.rbac.controller;
 
+import com.supplychain.common.constant.ApiPath;
 import com.supplychain.common.pagination.PageRequestDto;
 import com.supplychain.common.pagination.PageResponseDto;
 import com.supplychain.common.security.authorization.RequirePermission;
@@ -18,7 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/platform/permissions")
+@RequestMapping(ApiPath.API_V1 + "/platform/permissions")
 @RequiredArgsConstructor
 @Tag(name = "Platform Permissions", description = "Manage platform RBAC permissions")
 public class PlatformPermissionController {

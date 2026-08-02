@@ -77,6 +77,12 @@ public class PlatformPermissionBootstrap implements BootstrapTask {
                 "delete",
                 "Allows deleting platform permissions."
         );
+
+        createPermission(
+                "platform_audit",
+                "read",
+                "Allows viewing platform audit records."
+        );
     }
 
 
