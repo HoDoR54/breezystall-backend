@@ -1,6 +1,9 @@
 package com.supplychain.platform.rbac.controller;
 
+import com.supplychain.common.pagination.PageRequestDto;
+import com.supplychain.common.pagination.PageResponseDto;
 import com.supplychain.common.security.authorization.RequirePermission;
+import com.supplychain.common.util.PageMapper;
 import com.supplychain.platform.rbac.dto.req.CreatePlatformPermissionRequest;
 import com.supplychain.platform.rbac.dto.req.UpdatePlatformPermissionRequest;
 import com.supplychain.platform.rbac.dto.res.PlatformPermissionResponse;
@@ -27,15 +30,17 @@ public class PlatformPermissionController {
     @RequirePermission(resource = "platform_permission", action = "read")
     @Operation(
             summary = "list permissions",
-            description = "returns all platform permissions."
+            description = "returns a paginated list of platform permissions."
     )
     @GetMapping
-    public List<PlatformPermissionResponse> findAll() {
+    public PageResponseDto<PlatformPermissionResponse> findAll(
+            @ModelAttribute PageRequestDto pageRequest
+    ) {
 
-        return permissionService.findAll()
-                .stream()
-                .map(permissionMapper::toResponse)
-                .toList();
+        return PageMapper.from(
+                permissionService.findAll(pageRequest)
+                        .map(permissionMapper::toResponse)
+        );
     }
 
 

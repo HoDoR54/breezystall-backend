@@ -7,6 +7,9 @@ import com.supplychain.platform.rbac.entity.PlatformPermission;
 import com.supplychain.platform.rbac.repository.PlatformPermissionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import com.supplychain.common.pagination.PageRequestDto;
+import com.supplychain.common.util.PageableUtils;
+import org.springframework.data.domain.Page;
 
 import java.util.List;
 import java.util.UUID;
@@ -65,9 +68,11 @@ public class PlatformPermissionService {
     }
 
 
-    public List<PlatformPermission> findAll() {
+    public Page<PlatformPermission> findAll(PageRequestDto request) {
 
-        return repository.findAll();
+        return repository.findAll(
+                PageableUtils.from(request)
+        );
     }
 
 
