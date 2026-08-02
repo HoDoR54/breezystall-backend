@@ -1,6 +1,6 @@
 package com.supplychain.platform.rbac.bootstrap;
 
-import com.supplychain.common.database.bootstrap.BootstrapTask;
+import com.supplychain.common.infrastructure.persistence.bootstrap.BootstrapTask;
 import com.supplychain.platform.rbac.dto.req.GrantAllPermissionsRequest;
 import com.supplychain.platform.rbac.entity.PlatformRole;
 import com.supplychain.platform.rbac.service.PlatformRolePermissionService;

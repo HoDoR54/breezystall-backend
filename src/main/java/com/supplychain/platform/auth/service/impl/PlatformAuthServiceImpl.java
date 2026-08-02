@@ -1,8 +1,8 @@
 package com.supplychain.platform.auth.service.impl;
 
-import com.supplychain.common.exception.UnauthorizedException;
-import com.supplychain.common.security.authentication.UserPrincipal;
-import com.supplychain.common.security.jwt.JwtService;
+import com.supplychain.common.shared.exception.UnauthorizedException;
+import com.supplychain.common.infrastructure.security.authentication.UserPrincipal;
+import com.supplychain.common.infrastructure.security.jwt.JwtService;
 import com.supplychain.platform.auth.dto.req.LoginRequest;
 import com.supplychain.platform.auth.dto.req.LogoutRequest;
 import com.supplychain.platform.auth.dto.res.AuthenticatedUserResponse;

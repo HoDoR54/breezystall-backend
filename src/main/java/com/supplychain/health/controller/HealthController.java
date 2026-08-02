@@ -1,6 +1,6 @@
 package com.supplychain.health.controller;
 
-import com.supplychain.common.security.authorization.RequirePermission;
+import com.supplychain.common.infrastructure.security.authorization.RequirePermission;
 import com.supplychain.health.dto.res.HealthResponse;
 import com.supplychain.health.mapper.HealthMapper;
 import com.supplychain.health.service.HealthService;

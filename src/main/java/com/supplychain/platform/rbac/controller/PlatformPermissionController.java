@@ -1,12 +1,10 @@
 package com.supplychain.platform.rbac.controller;
 
-import com.supplychain.common.constant.ApiPath;
-import com.supplychain.common.pagination.PageRequestDto;
-import com.supplychain.common.pagination.PageResponseDto;
-import com.supplychain.common.security.authorization.RequirePermission;
-import com.supplychain.common.util.PageMapper;
-import com.supplychain.platform.rbac.dto.req.CreatePlatformPermissionRequest;
-import com.supplychain.platform.rbac.dto.req.UpdatePlatformPermissionRequest;
+import com.supplychain.common.shared.web.ApiPath;
+import com.supplychain.common.shared.web.pagination.PageRequestDto;
+import com.supplychain.common.shared.web.pagination.PageResponseDto;
+import com.supplychain.common.infrastructure.security.authorization.RequirePermission;
+import com.supplychain.common.shared.util.PageMapper;
 import com.supplychain.platform.rbac.dto.res.PlatformPermissionResponse;
 import com.supplychain.platform.rbac.mapper.PlatformPermissionMapper;
 import com.supplychain.platform.rbac.service.PlatformPermissionService;
@@ -15,7 +13,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController

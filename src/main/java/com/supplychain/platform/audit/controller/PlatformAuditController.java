@@ -1,11 +1,11 @@
 package com.supplychain.platform.audit.controller;
 
-import com.supplychain.common.constant.ApiPath;
-import com.supplychain.common.pagination.PageRequestDto;
-import com.supplychain.common.pagination.PageResponseDto;
-import com.supplychain.common.security.authorization.RequirePermission;
-import com.supplychain.common.util.PageMapper;
-import com.supplychain.common.util.PageableUtils;
+import com.supplychain.common.shared.web.ApiPath;
+import com.supplychain.common.shared.web.pagination.PageRequestDto;
+import com.supplychain.common.shared.web.pagination.PageResponseDto;
+import com.supplychain.common.infrastructure.security.authorization.RequirePermission;
+import com.supplychain.common.shared.util.PageMapper;
+import com.supplychain.common.shared.util.PageableUtils;
 import com.supplychain.platform.audit.dto.res.AuditResponse;
 import com.supplychain.platform.audit.service.PlatformAuditService;
 import io.swagger.v3.oas.annotations.Operation;

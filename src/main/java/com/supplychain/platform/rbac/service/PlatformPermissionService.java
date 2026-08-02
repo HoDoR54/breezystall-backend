@@ -1,17 +1,16 @@
 package com.supplychain.platform.rbac.service;
 
-import com.supplychain.common.exception.ResourceNotFoundException;
+import com.supplychain.common.shared.exception.ResourceNotFoundException;
 import com.supplychain.platform.rbac.dto.req.CreatePlatformPermissionRequest;
 import com.supplychain.platform.rbac.dto.req.UpdatePlatformPermissionRequest;
 import com.supplychain.platform.rbac.entity.PlatformPermission;
 import com.supplychain.platform.rbac.repository.PlatformPermissionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import com.supplychain.common.pagination.PageRequestDto;
-import com.supplychain.common.util.PageableUtils;
+import com.supplychain.common.shared.web.pagination.PageRequestDto;
+import com.supplychain.common.shared.util.PageableUtils;
 import org.springframework.data.domain.Page;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service

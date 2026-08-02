@@ -1,12 +1,11 @@
 package com.supplychain.platform.auth.entity;
 
-import com.supplychain.common.entity.BaseEntity;
+import com.supplychain.common.infrastructure.persistence.entity.BaseEntity;
 import com.supplychain.platform.user.entity.PlatformUser;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.Instant;
-import java.util.UUID;
 
 @Entity
 @Table(

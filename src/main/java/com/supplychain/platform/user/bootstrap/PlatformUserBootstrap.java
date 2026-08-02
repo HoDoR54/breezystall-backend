@@ -1,6 +1,6 @@
 package com.supplychain.platform.user.bootstrap;
 
-import com.supplychain.common.database.bootstrap.BootstrapTask;
+import com.supplychain.common.infrastructure.persistence.bootstrap.BootstrapTask;
 import com.supplychain.platform.rbac.entity.PlatformRole;
 import com.supplychain.platform.rbac.service.PlatformRoleService;
 import com.supplychain.platform.user.dto.req.CreatePlatformUserRequest;

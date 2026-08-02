@@ -1,6 +1,6 @@
 package com.supplychain.platform.user.entity;
 
-import com.supplychain.common.entity.AuditableEntity;
+import com.supplychain.common.infrastructure.persistence.entity.AuditableEntity;
 import com.supplychain.platform.rbac.entity.PlatformRole;
 import jakarta.persistence.*;
 import lombok.*;

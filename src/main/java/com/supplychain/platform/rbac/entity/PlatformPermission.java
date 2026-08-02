@@ -1,6 +1,6 @@
 package com.supplychain.platform.rbac.entity;
 
-import com.supplychain.common.entity.BaseEntity;
+import com.supplychain.common.infrastructure.persistence.entity.BaseEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

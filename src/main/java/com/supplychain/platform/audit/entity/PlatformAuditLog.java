@@ -1,6 +1,6 @@
 package com.supplychain.platform.audit.entity;
 
-import com.supplychain.common.entity.BaseEntity;
+import com.supplychain.common.infrastructure.persistence.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;

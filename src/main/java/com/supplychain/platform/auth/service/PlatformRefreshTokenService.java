@@ -1,7 +1,7 @@
 package com.supplychain.platform.auth.service;
 
-import com.supplychain.common.exception.UnauthorizedException;
-import com.supplychain.common.security.token.TokenHashService;
+import com.supplychain.common.shared.exception.UnauthorizedException;
+import com.supplychain.common.infrastructure.security.token.TokenHashService;
 import com.supplychain.platform.auth.entity.PlatformRefreshToken;
 import com.supplychain.platform.auth.repository.PlatformRefreshTokenRepository;
 import com.supplychain.platform.user.entity.PlatformUser;

@@ -1,6 +1,6 @@
 package com.supplychain.platform.rbac.entity;
 
-import com.supplychain.common.entity.BaseEntity;
+import com.supplychain.common.infrastructure.persistence.entity.BaseEntity;
 import com.supplychain.platform.user.entity.PlatformUser;
 import jakarta.persistence.*;
 import lombok.*;

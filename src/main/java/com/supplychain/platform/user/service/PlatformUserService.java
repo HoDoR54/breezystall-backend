@@ -1,6 +1,6 @@
 package com.supplychain.platform.user.service;
 
-import com.supplychain.common.exception.ResourceNotFoundException;
+import com.supplychain.common.shared.exception.ResourceNotFoundException;
 import com.supplychain.platform.user.dto.req.CreatePlatformUserRequest;
 import com.supplychain.platform.user.entity.PlatformUser;
 import com.supplychain.platform.user.repository.PlatformUserRepository;

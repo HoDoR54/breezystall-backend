@@ -1,7 +1,7 @@
 package com.supplychain.platform.auth.controller;
 
-import com.supplychain.common.constant.ApiPath;
-import com.supplychain.common.security.authentication.UserPrincipal;
+import com.supplychain.common.shared.web.ApiPath;
+import com.supplychain.common.infrastructure.security.authentication.UserPrincipal;
 import com.supplychain.platform.auth.dto.req.LoginRequest;
 import com.supplychain.platform.auth.dto.req.LogoutRequest;
 import com.supplychain.platform.auth.dto.req.RefreshTokenRequest;

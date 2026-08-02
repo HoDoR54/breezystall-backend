@@ -1,6 +1,6 @@
 package com.supplychain.platform.rbac.service;
 
-import com.supplychain.common.exception.ResourceNotFoundException;
+import com.supplychain.common.shared.exception.ResourceNotFoundException;
 import com.supplychain.platform.rbac.dto.req.CreatePlatformRoleRequest;
 import com.supplychain.platform.rbac.dto.req.GrantAllPermissionsRequest;
 import com.supplychain.platform.rbac.dto.req.GrantPermissionRequest;

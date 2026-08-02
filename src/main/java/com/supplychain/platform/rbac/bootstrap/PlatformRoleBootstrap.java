@@ -1,6 +1,6 @@
 package com.supplychain.platform.rbac.bootstrap;
 
-import com.supplychain.common.database.bootstrap.BootstrapTask;
+import com.supplychain.common.infrastructure.persistence.bootstrap.BootstrapTask;
 import com.supplychain.platform.rbac.dto.req.CreatePlatformRoleRequest;
 import com.supplychain.platform.rbac.service.PlatformRoleService;
 import lombok.RequiredArgsConstructor;
