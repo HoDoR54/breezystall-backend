@@ -19,10 +19,7 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private static final String AUTHORIZATION_HEADER = "Authorization";
-    private static final String BEARER_PREFIX = "Bearer ";
-    private static final String JWT_EXCEPTION_ATTRIBUTE = "jwt_exception";
-
+    private final JwtConstants jwtConstants;
     private final JwtService jwtService;
 
     @Override
@@ -43,7 +40,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             authenticate(principal, request);
         } catch (JwtAuthenticationException ex) {
             SecurityContextHolder.clearContext();
-            request.setAttribute(JWT_EXCEPTION_ATTRIBUTE, ex);
+            request.setAttribute(jwtConstants.JWT_EXCEPTION_ATTRIBUTE, ex);
         }
 
         filterChain.doFilter(request, response);
@@ -57,11 +54,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private String extractToken(HttpServletRequest request) {
-        String header = request.getHeader(AUTHORIZATION_HEADER);
-        if (header == null || !header.startsWith(BEARER_PREFIX)) {
+        String header = request.getHeader(jwtConstants.AUTHORIZATION_HEADER);
+        if (header == null || !header.startsWith(jwtConstants.BEARER_PREFIX)) {
             return null;
         }
-        String token = header.substring(BEARER_PREFIX.length()).trim();
+        String token = header.substring(jwtConstants.BEARER_PREFIX.length()).trim();
         return token.isEmpty() ? null : token;
     }
 }

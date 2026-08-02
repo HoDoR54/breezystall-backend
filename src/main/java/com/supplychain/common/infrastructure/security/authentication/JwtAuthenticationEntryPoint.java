@@ -18,8 +18,7 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
-    private static final String JWT_EXCEPTION = "JWT_EXCEPTION";
-
+    private final JwtConstants jwtConstants;
     private final ObjectMapper objectMapper;
 
     @Override
@@ -45,7 +44,7 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
     }
 
     private String resolveMessage(HttpServletRequest request, AuthenticationException authException) {
-        Object attribute = request.getAttribute(JWT_EXCEPTION);
+        Object attribute = request.getAttribute(jwtConstants.JWT_EXCEPTION_ATTRIBUTE);
         if (attribute instanceof JwtAuthenticationException jwtEx) {
             return jwtEx.getMessage();
         }
