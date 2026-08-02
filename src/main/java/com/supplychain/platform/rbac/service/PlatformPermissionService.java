@@ -1,16 +1,21 @@
 package com.supplychain.platform.rbac.service;
 
+import com.supplychain.common.exception.ResourceNotFoundException;
 import com.supplychain.platform.rbac.dto.req.CreatePlatformPermissionRequest;
+import com.supplychain.platform.rbac.dto.req.UpdatePlatformPermissionRequest;
 import com.supplychain.platform.rbac.entity.PlatformPermission;
 import com.supplychain.platform.rbac.repository.PlatformPermissionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class PlatformPermissionService {
+
+    private static final String PERMISSION_NOT_FOUND = "PERMISSION_NOT_FOUND";
 
     private final PlatformPermissionRepository repository;
 
@@ -63,5 +68,39 @@ public class PlatformPermissionService {
     public List<PlatformPermission> findAll() {
 
         return repository.findAll();
+    }
+
+
+    public PlatformPermission findById(UUID id) {
+
+        return repository.findById(id)
+                .orElseThrow(() ->
+                        ResourceNotFoundException.of(
+                                "PlatformPermission",
+                                id,
+                                PERMISSION_NOT_FOUND
+                        )
+                );
+    }
+
+
+    public PlatformPermission update(
+            UUID id,
+            UpdatePlatformPermissionRequest request
+    ) {
+
+        PlatformPermission permission = findById(id);
+
+        permission.setResource(request.resource());
+        permission.setAction(request.action());
+        permission.setDescription(request.description());
+
+        return repository.save(permission);
+    }
+
+
+    public void delete(UUID id) {
+
+        repository.delete(findById(id));
     }
 }

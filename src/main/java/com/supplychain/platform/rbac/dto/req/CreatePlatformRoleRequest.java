@@ -2,6 +2,9 @@ package com.supplychain.platform.rbac.dto.req;
 
 import lombok.Builder;
 
+import java.util.List;
+import java.util.UUID;
+
 @Builder
 public record CreatePlatformRoleRequest(
 
@@ -11,7 +14,9 @@ public record CreatePlatformRoleRequest(
 
         boolean system,
 
-        boolean active
+        boolean active,
+
+        List<UUID> permissionIds
 
 ) {
 }

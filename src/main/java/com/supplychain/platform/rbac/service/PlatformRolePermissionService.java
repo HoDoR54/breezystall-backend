@@ -1,6 +1,7 @@
 package com.supplychain.platform.rbac.service;
 
 import com.supplychain.common.exception.ResourceNotFoundException;
+import com.supplychain.platform.rbac.dto.req.CreatePlatformRoleRequest;
 import com.supplychain.platform.rbac.dto.req.GrantAllPermissionsRequest;
 import com.supplychain.platform.rbac.dto.req.GrantPermissionRequest;
 import com.supplychain.platform.rbac.entity.PlatformPermission;
@@ -12,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -114,5 +116,60 @@ public class PlatformRolePermissionService {
                         .permission(permission)
                         .build()
         );
+    }
+
+
+    @Transactional
+    public void revokePermission(
+            UUID roleId,
+            UUID permissionId
+    ) {
+
+        PlatformRole role =
+                roleService.findById(roleId);
+
+
+        PlatformPermission permission =
+                permissionRepository.findById(permissionId)
+                        .orElseThrow(() ->
+                                ResourceNotFoundException.of(
+                                        "PlatformPermission",
+                                        permissionId,
+                                        PERMISSION_NOT_FOUND
+                                )
+                        );
+
+
+        rolePermissionRepository
+                .findByRoleAndPermission(role, permission)
+                .ifPresent(rolePermissionRepository::delete);
+    }
+
+    @Transactional
+    public PlatformRole createWithPermissions(
+            CreatePlatformRoleRequest request
+    ) {
+
+        PlatformRole role = roleService.create(request);
+
+        List<UUID> permissionIds = request.permissionIds();
+
+        if (permissionIds == null || permissionIds.isEmpty()) {
+            return role;
+        }
+
+
+        for (UUID permissionId : permissionIds) {
+
+            this.grantPermission(
+                    GrantPermissionRequest.builder()
+                            .roleId(role.getId())
+                            .permissionId(permissionId)
+                            .build()
+            );
+        }
+
+
+        return role;
     }
 }

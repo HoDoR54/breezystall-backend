@@ -2,6 +2,7 @@ package com.supplychain.platform.rbac.service;
 
 import com.supplychain.common.exception.ResourceNotFoundException;
 import com.supplychain.platform.rbac.dto.req.CreatePlatformRoleRequest;
+import com.supplychain.platform.rbac.dto.req.UpdatePlatformRoleRequest;
 import com.supplychain.platform.rbac.entity.PlatformRole;
 import com.supplychain.platform.rbac.repository.PlatformRoleRepository;
 import lombok.RequiredArgsConstructor;
@@ -69,5 +70,40 @@ public class PlatformRoleService {
                                 ROLE_NOT_FOUND
                         )
                 );
+    }
+
+
+    public PlatformRole update(
+            UUID id,
+            UpdatePlatformRoleRequest request
+    ) {
+
+        PlatformRole role = findById(id);
+
+        if (role.isSystem()) {
+            throw new IllegalStateException(
+                    "System roles cannot be modified: " + role.getName()
+            );
+        }
+
+        role.setName(request.name());
+        role.setDescription(request.description());
+        role.setActive(request.active());
+
+        return repository.save(role);
+    }
+
+
+    public void delete(UUID id) {
+
+        PlatformRole role = findById(id);
+
+        if (role.isSystem()) {
+            throw new IllegalStateException(
+                    "System roles cannot be deleted: " + role.getName()
+            );
+        }
+
+        repository.delete(role);
     }
 }
