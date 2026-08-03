@@ -8,6 +8,7 @@ import com.supplychain.common.shared.util.PageMapper;
 import com.supplychain.common.shared.util.PageableUtils;
 import com.supplychain.platform.audit.dto.res.AuditResponse;
 import com.supplychain.platform.audit.service.PlatformAuditService;
+import com.supplychain.platform.rbac.PlatformPermissions;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -24,11 +25,10 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Platform Audits", description = "View platform RBAC audit trail")
 public class PlatformAuditController {
 
-
     private final PlatformAuditService service;
 
 
-    @RequirePermission(resource = "platform_audit", action = "read")
+    @RequirePermission(PlatformPermissions.AUDIT_READ)
     @Operation(
             summary = "list audits",
             description = "returns a paginated list of platform audit records."
@@ -47,7 +47,7 @@ public class PlatformAuditController {
     }
 
 
-    @RequirePermission(resource = "platform_audit", action = "read")
+    @RequirePermission(PlatformPermissions.AUDIT_READ)
     @Operation(
             summary = "get audits by request id",
             description = "returns a paginated list of platform audit records for a single request id."

@@ -9,6 +9,7 @@ import com.supplychain.platform.auth.dto.res.AuthenticatedUserResponse;
 import com.supplychain.platform.auth.dto.res.LoginResponse;
 import com.supplychain.platform.auth.entity.PlatformRefreshToken;
 import com.supplychain.platform.auth.mapper.PlatformAuthMapper;
+import com.supplychain.platform.auth.security.PlatformUserPrincipalMapper;
 import com.supplychain.platform.auth.service.PlatformAuthService;
 import com.supplychain.platform.auth.service.PlatformRefreshTokenService;
 import com.supplychain.platform.rbac.service.PlatformRolePermissionService;
@@ -33,6 +34,7 @@ public class PlatformAuthServiceImpl implements PlatformAuthService {
     private final JwtService jwtService;
     private final PlatformAuthMapper authMapper;
     private final PlatformRefreshTokenService platformRefreshTokenService;
+    private final PlatformUserPrincipalMapper platformUserPrincipalMapper;
 
     @Override
     public LoginResponse login(LoginRequest request) {
@@ -63,7 +65,7 @@ public class PlatformAuthServiceImpl implements PlatformAuthService {
                 );
 
         UserPrincipal principal =
-                UserPrincipal.from(
+                this.platformUserPrincipalMapper.map(
                         user,
                         permissions
                 );
@@ -138,7 +140,7 @@ public class PlatformAuthServiceImpl implements PlatformAuthService {
 
 
         UserPrincipal principal =
-                UserPrincipal.from(
+                this.platformUserPrincipalMapper.map(
                         user,
                         permissions
                 );

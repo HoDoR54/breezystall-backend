@@ -5,6 +5,7 @@ import com.supplychain.common.shared.web.pagination.PageRequestDto;
 import com.supplychain.common.shared.web.pagination.PageResponseDto;
 import com.supplychain.common.infrastructure.security.authorization.RequirePermission;
 import com.supplychain.common.shared.util.PageMapper;
+import com.supplychain.platform.rbac.PlatformPermissions;
 import com.supplychain.platform.rbac.dto.req.CreatePlatformRoleRequest;
 import com.supplychain.platform.rbac.dto.req.GrantAllPermissionsRequest;
 import com.supplychain.platform.rbac.dto.req.GrantPermissionRequest;
@@ -32,7 +33,7 @@ public class PlatformRoleController {
     private final PlatformRoleMapper roleMapper;
 
 
-    @RequirePermission(resource = "platform_role", action = "create")
+    @RequirePermission(PlatformPermissions.ROLE_CREATE)
     @Operation(
             summary = "create a role",
             description = "creates a new platform role. Optionally accepts a 'permissionIds' " +
@@ -49,7 +50,7 @@ public class PlatformRoleController {
     }
 
 
-    @RequirePermission(resource = "platform_role", action = "read")
+    @RequirePermission(PlatformPermissions.ROLE_READ)
     @Operation(
             summary = "list roles",
             description = "returns a paginated list of platform roles."
@@ -66,7 +67,7 @@ public class PlatformRoleController {
     }
 
 
-    @RequirePermission(resource = "platform_role", action = "read")
+    @RequirePermission(PlatformPermissions.ROLE_READ)
     @Operation(
             summary = "get a role",
             description = "returns a single role by id."
@@ -82,7 +83,7 @@ public class PlatformRoleController {
     }
 
 
-    @RequirePermission(resource = "platform_role", action = "update")
+    @RequirePermission(PlatformPermissions.ROLE_UPDATE)
     @Operation(
             summary = "update a role",
             description = "updates an existing, non-system role."
@@ -99,7 +100,7 @@ public class PlatformRoleController {
     }
 
 
-    @RequirePermission(resource = "platform_role", action = "delete")
+    @RequirePermission(PlatformPermissions.ROLE_DELETE)
     @Operation(
             summary = "delete a role",
             description = "deletes a non-system role by id."
@@ -113,7 +114,7 @@ public class PlatformRoleController {
     }
 
 
-    @RequirePermission(resource = "platform_role", action = "manage_permissions")
+    @RequirePermission(PlatformPermissions.ROLE_MANAGE_PERMISSIONS)
     @Operation(
             summary = "list role permissions",
             description = "returns the resource:action permission keys granted to a role."
@@ -127,7 +128,7 @@ public class PlatformRoleController {
     }
 
 
-    @RequirePermission(resource = "platform_role", action = "manage_permissions")
+    @RequirePermission(PlatformPermissions.ROLE_MANAGE_PERMISSIONS)
     @Operation(
             summary = "grant a permission",
             description = "assigns a single permission to a role."
@@ -147,7 +148,7 @@ public class PlatformRoleController {
     }
 
 
-    @RequirePermission(resource = "platform_role", action = "manage_permissions")
+    @RequirePermission(PlatformPermissions.ROLE_MANAGE_PERMISSIONS)
     @Operation(
             summary = "grant all permissions",
             description = "assigns every existing permission to a role."
@@ -165,7 +166,7 @@ public class PlatformRoleController {
     }
 
 
-    @RequirePermission(resource = "platform_role", action = "manage_permissions")
+    @RequirePermission(PlatformPermissions.ROLE_MANAGE_PERMISSIONS)
     @Operation(
             summary = "revoke a permission",
             description = "removes a single permission from a role."

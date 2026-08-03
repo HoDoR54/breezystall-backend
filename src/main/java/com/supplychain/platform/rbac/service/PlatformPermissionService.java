@@ -1,10 +1,12 @@
 package com.supplychain.platform.rbac.service;
 
 import com.supplychain.common.shared.exception.ResourceNotFoundException;
+import com.supplychain.platform.rbac.definition.PermissionDefinition;
 import com.supplychain.platform.rbac.dto.req.CreatePlatformPermissionRequest;
 import com.supplychain.platform.rbac.dto.req.UpdatePlatformPermissionRequest;
 import com.supplychain.platform.rbac.entity.PlatformPermission;
 import com.supplychain.platform.rbac.repository.PlatformPermissionRepository;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import com.supplychain.common.shared.web.pagination.PageRequestDto;
@@ -106,5 +108,23 @@ public class PlatformPermissionService {
     public void delete(UUID id) {
 
         repository.delete(findById(id));
+    }
+
+    @Transactional
+    public void createIfNotExists(PermissionDefinition definition) {
+
+        if (existsByResourceAndAction(
+                definition.resource(),
+                definition.action())) {
+            return;
+        }
+
+        repository.save(
+                PlatformPermission.builder()
+                        .resource(definition.resource())
+                        .action(definition.action())
+                        .description(definition.description())
+                        .build()
+        );
     }
 }

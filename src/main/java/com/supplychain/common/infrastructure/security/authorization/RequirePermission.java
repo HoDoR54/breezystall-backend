@@ -9,10 +9,7 @@ import java.lang.annotation.Target;
 
 @Target({ElementType.METHOD, ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)
-@PreAuthorize("hasAuthority('{resource}:{action}')")
+@PreAuthorize("hasAuthority({value})")
 public @interface RequirePermission {
-
-    String resource();
-
-    String action();
+    String value();
 }

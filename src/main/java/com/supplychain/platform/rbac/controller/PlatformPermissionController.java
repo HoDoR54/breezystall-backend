@@ -5,6 +5,7 @@ import com.supplychain.common.shared.web.pagination.PageRequestDto;
 import com.supplychain.common.shared.web.pagination.PageResponseDto;
 import com.supplychain.common.infrastructure.security.authorization.RequirePermission;
 import com.supplychain.common.shared.util.PageMapper;
+import com.supplychain.platform.rbac.PlatformPermissions;
 import com.supplychain.platform.rbac.dto.res.PlatformPermissionResponse;
 import com.supplychain.platform.rbac.mapper.PlatformPermissionMapper;
 import com.supplychain.platform.rbac.service.PlatformPermissionService;
@@ -25,7 +26,7 @@ public class PlatformPermissionController {
     private final PlatformPermissionMapper permissionMapper;
 
 
-    @RequirePermission(resource = "platform_permission", action = "read")
+    @RequirePermission(PlatformPermissions.PERMISSION_READ)
     @Operation(
             summary = "list permissions",
             description = "returns a paginated list of platform permissions."
@@ -42,7 +43,7 @@ public class PlatformPermissionController {
     }
 
 
-    @RequirePermission(resource = "platform_permission", action = "read")
+    @RequirePermission(PlatformPermissions.PERMISSION_READ)
     @Operation(
             summary = "get a permission",
             description = "returns a single permission by id."

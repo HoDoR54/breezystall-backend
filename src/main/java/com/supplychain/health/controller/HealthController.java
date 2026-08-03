@@ -28,7 +28,6 @@ public class HealthController {
         this.healthMapper = healthMapper;
     }
 
-    @RequirePermission(resource = "health", action = "check")
     @Operation(
             summary = "get health status",
             description = "returns the health status of the backend."

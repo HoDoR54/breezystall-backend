@@ -14,7 +14,8 @@ public class WebSecurityConfig {
     private static final String[] PUBLIC_DOC_ENDPOINTS = {
             "/v3/api-docs/**",
             "/swagger-ui/**",
-            "/swagger-ui.html"
+            "/swagger-ui.html",
+            "/health"
     };
 
     @Bean
