@@ -1,4 +1,4 @@
-package com.supplychain.common.infrastructure.security.authentication;
+package com.supplychain.platform.auth.security;
 
 import com.supplychain.platform.rbac.service.PlatformRolePermissionService;
 import com.supplychain.platform.user.entity.PlatformUser;
@@ -12,26 +12,19 @@ import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
-public class CustomUserDetailsService implements UserDetailsService {
+public class PlatformUserDetailsService implements UserDetailsService {
 
     private final PlatformUserService platformUserService;
     private final PlatformRolePermissionService rolePermissionService;
-
+    private final PlatformUserPrincipalMapper principalMapper;
 
     @Override
     public UserDetails loadUserByUsername(String email) {
-
         PlatformUser user = platformUserService.findByEmail(email);
 
         Set<String> permissions =
-                rolePermissionService.getPermissionKeys(
-                        user.getRole().getId()
-                );
+                rolePermissionService.getPermissionKeys(user.getRole().getId());
 
-
-        return UserPrincipal.from(
-                user,
-                permissions
-        );
+        return principalMapper.map(user, permissions);
     }
 }

@@ -3,7 +3,7 @@ package com.supplychain.common.infrastructure.security.config;
 import com.supplychain.common.infrastructure.security.authentication.JwtAuthenticationEntryPoint;
 import com.supplychain.common.infrastructure.security.authentication.JwtAuthenticationFilter;
 import com.supplychain.common.infrastructure.security.jwt.JwtProperties;
-import com.supplychain.common.infrastructure.security.authentication.CustomUserDetailsService;
+import com.supplychain.platform.auth.security.PlatformUserDetailsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -38,7 +38,7 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
-    private final CustomUserDetailsService customUserDetailsService;
+    private final PlatformUserDetailsService platformUserDetailsService;
     private final PasswordEncoder passwordEncoder;
 
     @Bean
@@ -60,7 +60,7 @@ public class SecurityConfig {
     @Bean
     public AuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(customUserDetailsService);
+        provider.setUserDetailsService(platformUserDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
         return provider;
     }

@@ -1,7 +1,6 @@
 package com.supplychain.common.infrastructure.security.authentication;
 
 import com.supplychain.common.shared.type.UserType;
-import com.supplychain.platform.user.entity.PlatformUser;
 import lombok.Builder;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
@@ -25,26 +24,8 @@ public class UserPrincipal implements UserDetails {
     private final boolean enabled;
     private final String password;
 
-    // "resource:action" strings — loaded from the DB at login, carried
-    // in the JWT thereafter so the auth filter never hits the DB.
     @Builder.Default
     private final Set<String> permissions = Set.of();
-
-    public static UserPrincipal from(
-            PlatformUser user,
-            Set<String> permissions
-    ) {
-        return UserPrincipal.builder()
-                .userId(user.getId())
-                .roleId(user.getRole().getId())
-                .tenantId(null)
-                .email(user.getEmail())
-                .type(UserType.PLATFORM)
-                .enabled(user.isEnabled())
-                .password(user.getPasswordHash())
-                .permissions(permissions)
-                .build();
-    }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
