@@ -2,7 +2,6 @@ package com.supplychain.common.infrastructure.audit;
 
 import com.supplychain.common.infrastructure.security.authentication.UserPrincipal;
 import com.supplychain.common.shared.type.UserType;
-import com.supplychain.common.shared.web.request.RequestIdConstants;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -18,8 +17,6 @@ import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.lang.reflect.Method;
 import java.util.List;
@@ -78,18 +75,18 @@ public class AuditAspect {
                 return;
             }
 
-            HttpServletRequest request = currentRequest();
+            HttpServletRequest request = RequestMetadata.current();
 
             recorder.record(new AuditContext(
-                    resolveRequestId(request),
+                    RequestMetadata.requestId(request),
                     resolveUserId(),
                     audit.action(),
                     audit.resource(),
                     resolveEntityId(joinPoint, audit, result),
                     resolveDescription(audit, failure),
                     failure == null,
-                    request != null ? request.getRemoteAddr() : null,
-                    request != null ? request.getHeader("User-Agent") : null,
+                    RequestMetadata.ipAddress(request),
+                    RequestMetadata.userAgent(request),
                     buildMetadata(executionTimeMs)
             ));
         } catch (Exception e) {
@@ -112,19 +109,6 @@ public class AuditAspect {
             return principal.getUserId();
         }
         return null;
-    }
-
-    private HttpServletRequest currentRequest() {
-        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
-            return attrs.getRequest();
-        }
-        return null;
-    }
-
-    private String resolveRequestId(HttpServletRequest request) {
-        if (request == null) return null;
-        Object requestId = request.getAttribute(RequestIdConstants.ATTRIBUTE);
-        return requestId != null ? requestId.toString() : null;
     }
 
     private UUID resolveEntityId(ProceedingJoinPoint joinPoint, Audit audit, Object result) {
