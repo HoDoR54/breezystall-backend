@@ -66,6 +66,34 @@ public final class PlatformPermissionDefinitions {
                     "Allows viewing platform audit records."
             );
 
+    public static final PermissionDefinition TENANT_CREATE =
+            new PermissionDefinition(
+                    "tenant",
+                    "create",
+                    "Allows creating tenants."
+            );
+
+    public static final PermissionDefinition TENANT_READ =
+            new PermissionDefinition(
+                    "tenant",
+                    "read",
+                    "Allows viewing tenants."
+            );
+
+    public static final PermissionDefinition TENANT_UPDATE =
+            new PermissionDefinition(
+                    "tenant",
+                    "update",
+                    "Allows updating tenant information."
+            );
+
+    public static final PermissionDefinition TENANT_SUSPEND =
+            new PermissionDefinition(
+                    "tenant",
+                    "suspend",
+                    "Allows suspending and reactivating tenants."
+            );
+
 
     public static final List<PermissionDefinition> ALL = List.of(
             HEALTH_CHECK,
@@ -78,6 +106,11 @@ public final class PlatformPermissionDefinitions {
 
             PERMISSION_READ,
 
-            AUDIT_READ
+            AUDIT_READ,
+
+            TENANT_CREATE,
+            TENANT_READ,
+            TENANT_UPDATE,
+            TENANT_SUSPEND
     );
 }

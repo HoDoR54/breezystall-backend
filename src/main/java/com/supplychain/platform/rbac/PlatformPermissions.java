@@ -1,7 +1,5 @@
 package com.supplychain.platform.rbac;
 
-import com.supplychain.platform.rbac.definition.PlatformPermissionDefinitions;
-
 public final class PlatformPermissions {
 
     private PlatformPermissions() {}
@@ -9,6 +7,8 @@ public final class PlatformPermissions {
     private static final String ROLE = "platform_role";
     private static final String PERMISSION = "platform_permission";
     private static final String AUDIT = "platform_audit";
+    private static final String TENANT = "tenant";
+
 
     public static final String ROLE_CREATE =
             ROLE + ":create";
@@ -25,9 +25,24 @@ public final class PlatformPermissions {
     public static final String ROLE_MANAGE_PERMISSIONS =
             ROLE + ":manage_permissions";
 
+
     public static final String PERMISSION_READ =
             PERMISSION + ":read";
 
+
     public static final String AUDIT_READ =
             AUDIT + ":read";
+
+
+    public static final String TENANT_CREATE =
+            TENANT + ":create";
+
+    public static final String TENANT_READ =
+            TENANT + ":read";
+
+    public static final String TENANT_UPDATE =
+            TENANT + ":update";
+
+    public static final String TENANT_SUSPEND =
+            TENANT + ":suspend";
 }
