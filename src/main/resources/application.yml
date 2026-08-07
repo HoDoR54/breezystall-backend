@@ -30,3 +30,15 @@ springdoc:
 logging:
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%X{requestId}] %-5level %logger{36} - %msg%n"
+
+tenant:
+  datasource:
+    host: ${DB_HOST}
+    port: ${DB_PORT}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    maximum-pool-size: 10
+    minimum-idle: 2
+    idle-timeout-ms: 300000
+    max-lifetime-ms: 1800000
+    connection-timeout-ms: 30000
