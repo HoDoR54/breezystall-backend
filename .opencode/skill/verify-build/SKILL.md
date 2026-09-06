@@ -1,0 +1,53 @@
+---
+description: Standard verification workflow for this repo — compile checks, MapStruct failure diagnosis, Flyway/Hibernate startup validation, and separating pre-existing failures from ones you introduced. Use before claiming any task complete.
+---
+
+# Verify build
+
+There is no test suite (`src/test` does not exist; `make test` runs nothing) and no CI. Compilation plus startup validation is the only safety net. Match verification depth to the change.
+
+## 1. Always: compile
+
+```
+./mvnw compile
+```
+
+Fast, catches MapStruct and Lombok issues.
+
+## 2. Diagnosing MapStruct failures
+
+- `unmappedTargetPolicy = ReportingPolicy.ERROR` (set in `MapperConfiguration`, `common/infrastructure/config/`) means any unmapped target field fails compilation with `unmapped target property` errors listing the field names. Fix by mapping them or `@Mapping(target = "...", ignore = true)`.
+- Lombok/MapStruct interaction: processor order in `pom.xml` (Lombok → `lombok-mapstruct-binding` → MapStruct) makes Lombok-generated getters visible to MapStruct. If a builder/getter seems missing, suspect stale build: `./mvnw clean compile`.
+- When behavior is unclear, read the generated impl: `target/generated-sources/annotations/com/supplychain/.../<Name>MapperImpl.java`.
+
+## 3. Startup validation (when schema or datasource code changed)
+
+Run if you touched migrations, entities, or datasource/tenant routing code — requires `.env` and a reachable Postgres:
+```
+make run
+```
+Two sequential checks at startup:
+1. Flyway applies new migrations — failure shows as `FlywayException` (e.g. checksum mismatch = an applied migration was edited; never do this).
+2. Hibernate `SchemaValidator` runs (`ddl-auto: validate`) — `Schema-validation: missing table [x]` / `missing column [y]` means entity and migration are out of sync; the message names the exact mismatch.
+
+Bootstrap tasks (RBAC, super admin) also run at startup — a failure there is usually data/bootstrap logic, not schema. Ctrl-C after successful startup; `make db-seed` adds nothing for verification purposes.
+
+## 4. Tests
+
+`./mvnw test` exists in the Makefile but there are no test sources. If tests are added later, run the focused ones:
+```
+./mvnw test -Dtest=ClassName
+```
+
+## 5. Pre-existing vs introduced failures
+
+1. Before changing code (or via `git stash`), run `./mvnw compile` and note failures — the `target/` dir may hold stale state; when in doubt compare against a clean `git status`/`git diff`.
+2. After changes, re-run. Only failures that appear/change are yours.
+3. Startup failures: check whether the previous startup on this DB already succeeded. Flyway checksum errors, for example, indicate an applied migration was modified (possibly by an earlier session), not by current code.
+
+## Scope guide
+
+- Java-only change not touching mappers: step 1 only.
+- Mapper/DTO changes: steps 1–2.
+- Migration/entity/datasource changes: steps 1–3.
+- Never run `make run` for a docs-only or config-comment change.

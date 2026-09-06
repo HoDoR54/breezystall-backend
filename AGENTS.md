@@ -1,0 +1,58 @@
+# AGENTS.md
+
+Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant supply chain ops platform on PostgreSQL with master/tenant database split.
+
+## Commands
+
+- Run app: `make run` (or `./mvnw spring-boot:run`) — requires `.env` (copy from `.env.example`; loaded via spring-dotenv)
+- Seed DB: `make db-seed` (runs app with `--seed`; `SeederRunner` is an `ApplicationRunner` gated on the `seed` option). Note: bootstrap tasks (RBAC, super admin) run on **every** startup via `BootstrapRunner` on `ApplicationReadyEvent` — seeding with `--seed` is separate.
+- Tests: `make test` (`./mvnw test`) — no test sources exist yet
+- Compile check: `./mvnw compile`
+
+## Architecture
+
+- Base package `com.supplychain`, entrypoint `SupplyChainOpsApplication` (`@EnableScheduling`). Modules: `common` (shared infra + shared web/exception/util), `platform` (master-DB APIs: auth, rbac, tenant, user, audit), `health`, and `tenant` (**empty — no tenant-side code yet**).
+- **Multi-tenancy**: a single `@Primary` `TenantRoutingDataSource` (extends `AbstractRoutingDataSource`) is the only Spring `DataSource`; JPA auto-config builds one EMF/TransactionManager on it. `determineTargetDataSource()` is overridden: if `TenantContextHolder.getContext() == null` → platform (master) datasource, else `TenantDataSourceProvider` builds/caches a per-tenant Hikari pool (`ConcurrentHashMap<UUID, HikariDataSource>`, JDBC URL from `tenant.datasource.*` + tenant's `databaseName`).
+- **Tenant context is resolved from the JWT `tenantId` claim, not an HTTP header.** `TenantFilter` (skips `/api/v1/auth/**` and `/api/v1/platform/**`) calls `TenantResolver` → `TenantLookupService` (impl in `platform/tenant/adapter/`) which loads the `Tenant` from the master DB, rejects non-ACTIVE tenants, and sets `TenantContextHolder` (ThreadLocal, cleared in `finally`). Platform requests run with no context → master DB.
+- **No separate repository/EMF packages for tenant DB** — routing is per-connection via the ThreadLocal. Adding tenant-DB entities requires the request to carry a tenant JWT; master-DB repositories work only because platform paths skip the tenant filter.
+
+## Persistence
+
+- Flyway: master migrations in `src/main/resources/db/migration/master` (V1–V5); `db/migration/tenant` exists but is empty — tenant migrations are NOT run automatically (only the `master` location is configured). `ddl-auto: validate` — all schema changes go through Flyway.
+- `BaseEntity` (`common/infrastructure/persistence/entity/`): UUID id (`GenerationType.UUID`), `createdAt`/`updatedAt` via JPA auditing. `AuditableEntity` adds `createdBy`/`updatedBy` UUIDs (set manually — no `@CreatedBy` auditor wired). No soft delete.
+- MapStruct mappers: `@Mapper(config = MapperConfiguration.class)` with `unmappedTargetPolicy = ReportingPolicy.ERROR` — unmapped target fields fail the build. Component model is Spring.
+- Lombok + MapStruct processor order in `pom.xml` (Lombok → `lombok-mapstruct-binding` → MapStruct) — don't reorder.
+
+## Security
+
+- Two `SecurityFilterChain`s: `@Order(1)` public chain (`/v3/api-docs/**`, `/swagger-ui/**`, `/swagger-ui.html`, `/health` — permitAll); `@Order(2)` platform chain matching `/api/v1/platform/**` (stateless, JWT, permitAll on `/api/v1/platform/auth/**`).
+- Authorization is a custom `@RequirePermission("resource:action")` annotation (method + type), enforced by an interceptor in `MethodSecurityConfig`. Authorities are **permission strings**, not `ROLE_*`. No `@PreAuthorize`.
+- JWT via jjwt: access token carries `purpose=access`, `email`, `roleId`, `tenantId`, `type`, `enabled`, `permissions`; refresh tokens are stored **SHA-256 hashed** (`PlatformRefreshToken.tokenHash`) and cleaned up daily at 03:00 by `RefreshTokenCleanupJob`.
+- Super admin bootstrap: `PlatformUserBootstrap` runs every startup; **email is hardcoded (`hponetaukyou@gmail.com`), `SUPER_ADMIN_EMAIL` env var is not read** — only `SUPER_ADMIN_PASSWORD` is used. RBAC bootstrap (`PlatformRoleBootstrap`, `PlatformPermissionBootstrap`, `PlatformRolePermissionBootstrap`) seeds roles/permissions from `PlatformPermissionDefinitions`.
+
+## Web conventions
+
+- URL prefix `/api/v1` (`ApiPath.API_V1`); platform routes `/api/v1/platform/...`. `GET /health` is public and uses plain `JdbcTemplate` (no actuator).
+- Controllers return DTOs directly (records / `XxxResponse`), **not** wrapped in `ApiResponse` (exists in `common/shared/web/response/` but unused). Void mutations use `@ResponseStatus(NO_CONTENT)`.
+- Pagination: `@ModelAttribute PageRequestDto` (page=0, size≤100, default sort `createdAt` DESC) → `PageableUtils.from()`; responses via `PageMapper.from(Page)` → `PageResponseDto`.
+- Errors: `GlobalExceptionHandler` (`common/shared/web/exception/`) maps the `BaseException` hierarchy (`ResourceNotFoundException`→404, `DuplicateResourceException`→409, `UnauthorizedException`→401, `ForbiddenException`→403, `BusinessException`/`BadRequestException`→400, validation→400 `VALIDATION_ERROR` with `validationErrors` map) to `ErrorResponse` (`errorCode`, `path`, optional `validationErrors`). Throw these, don't build error bodies manually.
+- Validation: Jakarta annotations with custom messages on request DTOs; `@Valid @RequestBody` in controllers.
+- `RequestIdFilter` propagates `X-Request-Id` into MDC (`[%X{requestId}]` in log pattern) and the response header.
+
+## Auditing
+
+- `@Audit(action, resource, description, entityId)` on service/controller methods; `AuditAspect` records success/failure without breaking the request. Dispatches by `UserPrincipal.type` to `AuditRecorder` implementations (only `PlatformAuditRecorder` exists, `REQUIRES_NEW`, writes `platform_audit_logs` with `jsonb` metadata). `entityId` supports SpEL (`#result`, args). Exposed at `/api/v1/platform/audits` (`AUDIT_READ`), including `/request/{requestId}`.
+
+## Agent tooling
+
+- Project-local OpenCode skills live in `.opencode/skill/` — load the matching one instead of rediscovering the workflow:
+  - `add-platform-endpoint` — new REST resource under `/api/v1/platform/...` (entity → repository → mapper → DTOs → service → controller → permission wiring)
+  - `add-flyway-migration` — any master-DB schema change (versioning, SQL style, entity parity with `ddl-auto: validate`)
+  - `verify-build` — standard verification workflow (compile, MapStruct/Flyway failure diagnosis, startup validation)
+- Meaningful agent-assisted work is logged in `docs/agent-log/` (see its README). This file holds current project knowledge; the log holds history.
+
+## Known gaps
+
+- `TenantDataSourceProvider.evict()` is dead code — suspending a tenant does not close its pool.
+- `.env.example` lists `SUPER_ADMIN_EMAIL` but it is unused (see Security above).
+- `src/test` does not exist; there is no test suite.

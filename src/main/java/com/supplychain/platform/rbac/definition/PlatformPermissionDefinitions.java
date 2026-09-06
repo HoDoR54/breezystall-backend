@@ -7,14 +7,6 @@ public final class PlatformPermissionDefinitions {
     private PlatformPermissionDefinitions() {
     }
 
-    public static final PermissionDefinition HEALTH_CHECK =
-            new PermissionDefinition(
-                    "health",
-                    "check",
-                    "Allows checking application health."
-            );
-
-
     public static final PermissionDefinition ROLE_CREATE =
             new PermissionDefinition(
                     "platform_role",
@@ -96,8 +88,6 @@ public final class PlatformPermissionDefinitions {
 
 
     public static final List<PermissionDefinition> ALL = List.of(
-            HEALTH_CHECK,
-
             ROLE_CREATE,
             ROLE_READ,
             ROLE_UPDATE,
