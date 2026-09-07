@@ -87,6 +87,28 @@ public final class PlatformPermissionDefinitions {
             );
 
 
+    public static final PermissionDefinition SETTING_READ =
+            new PermissionDefinition(
+                    "platform_setting",
+                    "read",
+                    "Allows viewing platform settings."
+            );
+
+    public static final PermissionDefinition SETTING_UPDATE =
+            new PermissionDefinition(
+                    "platform_setting",
+                    "update",
+                    "Allows creating and updating platform settings."
+            );
+
+    public static final PermissionDefinition SETTING_DELETE =
+            new PermissionDefinition(
+                    "platform_setting",
+                    "delete",
+                    "Allows deleting platform settings."
+            );
+
+
     public static final List<PermissionDefinition> ALL = List.of(
             ROLE_CREATE,
             ROLE_READ,
@@ -101,6 +123,10 @@ public final class PlatformPermissionDefinitions {
             TENANT_CREATE,
             TENANT_READ,
             TENANT_UPDATE,
-            TENANT_SUSPEND
+            TENANT_SUSPEND,
+
+            SETTING_READ,
+            SETTING_UPDATE,
+            SETTING_DELETE
     );
 }

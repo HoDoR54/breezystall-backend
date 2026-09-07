@@ -8,6 +8,7 @@ public final class PlatformPermissions {
     private static final String PERMISSION = "platform_permission";
     private static final String AUDIT = "platform_audit";
     private static final String TENANT = "tenant";
+    private static final String SETTING = "platform_setting";
 
 
     public static final String ROLE_CREATE =
@@ -45,4 +46,14 @@ public final class PlatformPermissions {
 
     public static final String TENANT_SUSPEND =
             TENANT + ":suspend";
+
+
+    public static final String SETTING_READ =
+            SETTING + ":read";
+
+    public static final String SETTING_UPDATE =
+            SETTING + ":update";
+
+    public static final String SETTING_DELETE =
+            SETTING + ":delete";
 }
