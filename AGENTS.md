@@ -33,8 +33,8 @@ Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant supply chain o
 ## Web conventions
 
 - URL prefix `/api/v1` (`ApiPath.API_V1`); platform routes `/api/v1/platform/...`. `GET /health` is public and uses plain `JdbcTemplate` (no actuator).
-- Controllers return DTOs directly (records / `XxxResponse`), **not** wrapped in `ApiResponse` (exists in `common/shared/web/response/` but unused). Void mutations use `@ResponseStatus(NO_CONTENT)`.
-- Pagination: `@ModelAttribute PageRequestDto` (page=0, size≤100, default sort `createdAt` DESC) → `PageableUtils.from()`; responses via `PageMapper.from(Page)` → `PageResponseDto`.
+- Controllers return DTOs directly (records / `XxxResponse`). `ResponseWrapperAdvice` (`common/shared/web/response/`) then wraps non-paginated `/api/v1` 2xx bodies into `DataResponseDto` (`{success, message, data, timestamp}` — same four fields as `ApiResponse`, `message` omitted when null); paginated `PageResponseDto`, `ApiResponse`, `ErrorResponse`, null and binary bodies are passed through unwrapped. Void mutations use `@ResponseStatus(NO_CONTENT)`.
+- Pagination: `@ModelAttribute PageRequestDto` (page=0, size≤100, default sort `createdAt` DESC) → `PageableUtils.from()`; responses via `PageMapper.from(Page)` → `PageResponseDto` (`{success, message, data, timestamp, pageMetadata{page, size, totalElements, totalPages, first, last, empty}}`).
 - Errors: `GlobalExceptionHandler` (`common/shared/web/exception/`) maps the `BaseException` hierarchy (`ResourceNotFoundException`→404, `DuplicateResourceException`→409, `UnauthorizedException`→401, `ForbiddenException`→403, `BusinessException`/`BadRequestException`→400, validation→400 `VALIDATION_ERROR` with `validationErrors` map) to `ErrorResponse` (`errorCode`, `path`, optional `validationErrors`). Throw these, don't build error bodies manually.
 - Validation: Jakarta annotations with custom messages on request DTOs; `@Valid @RequestBody` in controllers.
 - `RequestIdFilter` propagates `X-Request-Id` into MDC (`[%X{requestId}]` in log pattern) and the response header.
