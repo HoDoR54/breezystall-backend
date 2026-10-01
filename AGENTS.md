@@ -49,6 +49,7 @@ Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant supply chain o
   - `add-platform-endpoint` — new REST resource under `/api/v1/platform/...` (entity → repository → mapper → DTOs → service → controller → permission wiring)
   - `add-flyway-migration` — any master-DB schema change (versioning, SQL style, entity parity with `ddl-auto: validate`)
   - `verify-build` — standard verification workflow (compile, MapStruct/Flyway failure diagnosis, startup validation)
+  - `typesafe-ai` — TypeSafe System One / Jev typed judgments (routing, ranking, extraction, verification); load when a feature needs LLM-based semantic decisions, and read the live docs it links to
 - Meaningful agent-assisted work is logged in `docs/agent-log/` (see its README). This file holds current project knowledge; the log holds history.
 
 ## Known gaps
