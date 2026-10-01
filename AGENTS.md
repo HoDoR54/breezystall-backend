@@ -11,23 +11,29 @@ Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant supply chain o
 
 ## Architecture
 
-- Base package `com.supplychain`, entrypoint `SupplyChainOpsApplication` (`@EnableScheduling`). Modules: `common` (shared infra + shared web/exception/util), `platform` (master-DB APIs: auth, rbac, tenant, user, audit), `health`, and `tenant` (**empty — no tenant-side code yet**).
+- Base package `com.supplychain`, entrypoint `SupplyChainOpsApplication` (`@EnableScheduling`). Modules: `common` (shared infra + shared web/exception/util), `platform` (master-DB APIs: auth, rbac, tenant, user, audit), `health`, and `tenant` (tenant-side code: `rbac`, `user`, `auth`, `provisioning`).
 - **Multi-tenancy**: a single `@Primary` `TenantRoutingDataSource` (extends `AbstractRoutingDataSource`) is the only Spring `DataSource`; JPA auto-config builds one EMF/TransactionManager on it. `determineTargetDataSource()` is overridden: if `TenantContextHolder.getContext() == null` → platform (master) datasource, else `TenantDataSourceProvider` builds/caches a per-tenant Hikari pool (`ConcurrentHashMap<UUID, HikariDataSource>`, JDBC URL from `tenant.datasource.*` + tenant's `databaseName`).
 - **Tenant context is resolved from the JWT `tenantId` claim, not an HTTP header.** `TenantFilter` (skips `/api/v1/auth/**` and `/api/v1/platform/**`) calls `TenantResolver` → `TenantLookupService` (impl in `platform/tenant/adapter/`) which loads the `Tenant` from the master DB, rejects non-ACTIVE tenants, and sets `TenantContextHolder` (ThreadLocal, cleared in `finally`). Platform requests run with no context → master DB.
 - **No separate repository/EMF packages for tenant DB** — routing is per-connection via the ThreadLocal. Adding tenant-DB entities requires the request to carry a tenant JWT; master-DB repositories work only because platform paths skip the tenant filter.
+- **Three security chains**: `@Order(1)` public (swagger/`/health`), `@Order(2)` `/api/v1/platform/**` (JWT + `DaoAuthenticationProvider`), `@Order(3)` `/api/v1/tenant/**` (JWT only, no `UserDetailsService` — credentials live in per-tenant DBs). A path matching **no** chain runs with no `SecurityContext`, so any new URL prefix needs its own chain.
+- **Login cannot be wrapped in one transaction** (`TenantAuthServiceImpl`): the first statement must read the master DB to turn a slug into a database name, and a transaction opened before the context exists binds the master connection. It sets/clears `TenantContextHolder` manually instead.
 
 ## Persistence
 
-- Flyway: master migrations in `src/main/resources/db/migration/master` (V1–V5); `db/migration/tenant` exists but is empty — tenant migrations are NOT run automatically (only the `master` location is configured). `ddl-auto: validate` — all schema changes go through Flyway.
-- `BaseEntity` (`common/infrastructure/persistence/entity/`): UUID id (`GenerationType.UUID`), `createdAt`/`updatedAt` via JPA auditing. `AuditableEntity` adds `createdBy`/`updatedBy` UUIDs (set manually — no `@CreatedBy` auditor wired). No soft delete.
+- Flyway: master migrations in `src/main/resources/db/migration/master` (V1–V6, run by Spring at startup); tenant migrations in `db/migration/tenant` are applied **per tenant database** by `TenantMigrationRunner`, invoked from `TenantServiceImpl.create` — not by Spring. Each tenant DB keeps its own `flyway_schema_history`. The runner `CREATE DATABASE`s first if absent and opens connections via `DriverManager` (never the routing `DataSource`, which would resolve to master).
+- **`ddl-auto: none`.** A single routing EMF validates against the master DB at startup, where tenant tables do not exist, so `validate` cannot be used while tenant entities exist. Entity/migration drift is no longer caught at startup — check it by hand.
+- `BaseEntity` (`common/infrastructure/persistence/entity/`): UUID id (`GenerationType.UUID`), `createdAt`/`updatedAt` via JPA auditing. `AuditableEntity` adds `createdBy`/`updatedBy` UUIDs (set manually — no `@CreatedBy` auditor wired).
+- **Soft delete exists on tenant entities only.** Each carries `deletedAt` + `@SQLRestriction("deleted_at IS NULL")`, so deleted rows read as 404. Consequence: a soft-deleted row still occupies its unique index, so duplicate detection must bypass the restriction (`TenantUserRepository.existsByEmailIncludingDeleted`, a native query) or the insert fails as a 500 rather than a 409. Master/platform entities have no soft delete.
 - MapStruct mappers: `@Mapper(config = MapperConfiguration.class)` with `unmappedTargetPolicy = ReportingPolicy.ERROR` — unmapped target fields fail the build. Component model is Spring.
 - Lombok + MapStruct processor order in `pom.xml` (Lombok → `lombok-mapstruct-binding` → MapStruct) — don't reorder.
+- `org.postgresql` is `runtime` scoped, so the driver class cannot be named in Java source.
 
 ## Security
 
-- Two `SecurityFilterChain`s: `@Order(1)` public chain (`/v3/api-docs/**`, `/swagger-ui/**`, `/swagger-ui.html`, `/health` — permitAll); `@Order(2)` platform chain matching `/api/v1/platform/**` (stateless, JWT, permitAll on `/api/v1/platform/auth/**`).
+- Three `SecurityFilterChain`s: `@Order(1)` public chain (`/v3/api-docs/**`, `/swagger-ui/**`, `/swagger-ui.html`, `/health` — permitAll); `@Order(2)` platform chain matching `/api/v1/platform/**` (stateless, JWT, permitAll on `/api/v1/platform/auth/**`); `@Order(3)` tenant chain matching `/api/v1/tenant/**` (stateless, JWT only, permitAll on `/api/v1/tenant/auth/login`).
 - Authorization is a custom `@RequirePermission("resource:action")` annotation (method + type), enforced by an interceptor in `MethodSecurityConfig`. Authorities are **permission strings**, not `ROLE_*`. No `@PreAuthorize`.
-- JWT via jjwt: access token carries `purpose=access`, `email`, `roleId`, `tenantId`, `type`, `enabled`, `permissions`; refresh tokens are stored **SHA-256 hashed** (`PlatformRefreshToken.tokenHash`) and cleaned up daily at 03:00 by `RefreshTokenCleanupJob`.
+- Permission strings are split by scope: `PlatformPermissions` (`platform_role:read`, `tenant:read`, …) are backed by `platform_permissions` rows in the master DB; `TenantPermissions` (`tenant_user:read`, …) are backed by `tenant_permissions` rows inside each tenant DB.
+- JWT via jjwt: access token carries `purpose=access`, `email`, `roleId`, `tenantId`, `type`, `enabled`, `permissions`; refresh tokens are stored **SHA-256 hashed** (`PlatformRefreshToken.tokenHash`) and cleaned up daily at 03:00 by `RefreshTokenCleanupJob`. Tenant login reuses the same `JwtService` but does **not** persist a refresh token — there is no `tenant_refresh_tokens` table, so the returned refresh token is unusable.
 - Super admin bootstrap: `PlatformUserBootstrap` runs every startup; **email is hardcoded (`hponetaukyou@gmail.com`), `SUPER_ADMIN_EMAIL` env var is not read** — only `SUPER_ADMIN_PASSWORD` is used. RBAC bootstrap (`PlatformRoleBootstrap`, `PlatformPermissionBootstrap`, `PlatformRolePermissionBootstrap`) seeds roles/permissions from `PlatformPermissionDefinitions`.
 
 ## Web conventions
@@ -57,3 +63,8 @@ Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant supply chain o
 - `TenantDataSourceProvider.evict()` is dead code — suspending a tenant does not close its pool.
 - `.env.example` lists `SUPER_ADMIN_EMAIL` but it is unused (see Security above).
 - `src/test` does not exist; there is no test suite.
+- Tenant provisioning runs inside `TenantServiceImpl.create`'s master transaction. A rollback after the tenant row is saved leaves an orphaned tenant database behind.
+- `TenantRootUserProvisioner` only logs the root user's temporary password. It is not returned by the tenant creation response, so it must be captured from the log.
+- The tenant refresh token returned by `/api/v1/tenant/auth/login` is unusable (no `tenant_refresh_tokens` table).
+- Only the `tenant_user:*` permissions exist inside tenant databases; roles other than `ROOT` can only be created directly in SQL.
+- `POST /api/v1/tenant/users` cannot create the very first non-root role — role management endpoints do not exist yet.

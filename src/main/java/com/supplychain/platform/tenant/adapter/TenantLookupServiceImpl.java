@@ -35,4 +35,21 @@ public class TenantLookupServiceImpl implements TenantLookupService {
                 .databaseName(tenant.getDatabaseName())
                 .build();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TenantContext resolveActiveTenantBySlug(String slug) {
+        Tenant tenant = tenantRepository.findBySlug(slug)
+                .orElseThrow(() -> ResourceNotFoundException.of("Tenant", slug, "TENANT_NOT_FOUND"));
+
+        if (tenant.getStatus() != TenantStatus.ACTIVE) {
+            throw TenantAccessException.notActive(tenant.getSlug(), tenant.getStatus().name());
+        }
+
+        return TenantContext.builder()
+                .tenantId(tenant.getId())
+                .slug(tenant.getSlug())
+                .databaseName(tenant.getDatabaseName())
+                .build();
+    }
 }

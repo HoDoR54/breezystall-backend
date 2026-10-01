@@ -13,6 +13,7 @@ import com.supplychain.platform.tenant.enums.TenantStatus;
 import com.supplychain.platform.tenant.mapper.TenantMapper;
 import com.supplychain.platform.tenant.repository.TenantRepository;
 import com.supplychain.platform.tenant.service.TenantService;
+import com.supplychain.tenant.provisioning.TenantRootUserProvisioner;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -29,6 +30,7 @@ public class TenantServiceImpl implements TenantService {
 
     private final TenantRepository tenantRepository;
     private final TenantMapper tenantMapper;
+    private final TenantRootUserProvisioner tenantRootUserProvisioner;
 
 
     @Override
@@ -63,9 +65,16 @@ public class TenantServiceImpl implements TenantService {
                 .build();
 
 
-        return tenantMapper.toResponse(
-                tenantRepository.save(tenant)
-        );
+        Tenant saved =
+                tenantRepository.save(tenant);
+
+        // Creates and migrates the tenant database, then inserts the ROOT user.
+        // Runs inside this master transaction, so a later rollback here would
+        // leave the tenant database behind.
+        tenantRootUserProvisioner.provision(saved);
+
+
+        return tenantMapper.toResponse(saved);
     }
 
 

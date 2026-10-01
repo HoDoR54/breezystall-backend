@@ -13,7 +13,11 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: validate
+      # Tenant entities are mapped to tables that only exist in per-tenant
+      # databases, created on demand by TenantMigrationRunner. A single
+      # routing EntityManagerFactory validates against the master database at
+      # startup, where those tables are absent, so `validate` cannot be used.
+      ddl-auto: none
     show-sql: true
 
 security:

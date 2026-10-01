@@ -1,0 +1,28 @@
+package com.supplychain.tenant.user.repository;
+
+import com.supplychain.tenant.user.entity.TenantUser;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Optional;
+import java.util.UUID;
+
+public interface TenantUserRepository extends JpaRepository<TenantUser, UUID> {
+
+    Optional<TenantUser> findByEmail(String email);
+
+    /**
+     * Deliberately native so the {@code @SQLRestriction} on
+     * {@link TenantUser} does not apply. Soft deleted rows still occupy the
+     * {@code uc_tenant_users_email} unique index, so duplicate detection has to
+     * see them — otherwise the existence check passes and the insert fails with
+     * a constraint violation surfaced as a 500 instead of a 409.
+     */
+    @Query(value = """
+            select exists (
+                select 1 from tenant_users where lower(email) = lower(:email)
+            )
+            """, nativeQuery = true)
+    boolean existsByEmailIncludingDeleted(@Param("email") String email);
+}
