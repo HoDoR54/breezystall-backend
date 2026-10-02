@@ -12,6 +12,13 @@ spring:
     locations: classpath:db/migration/master
 
   jpa:
+    # Must stay disabled. With open-in-view on, one EntityManager (and the
+    # Hibernate session holding its JDBC connection) is bound to the whole HTTP
+    # request. The first statement of tenant login reads the master database
+    # (no tenant context yet), so the session keeps that master connection and
+    # reuses it for the later tenant query instead of re-resolving the routing
+    # DataSource, which fails with `relation "tenant_users" does not exist`.
+    open-in-view: false
     hibernate:
       # Tenant entities are mapped to tables that only exist in per-tenant
       # databases, created on demand by TenantMigrationRunner. A single

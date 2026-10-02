@@ -17,6 +17,7 @@ Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant supply chain o
 - **No separate repository/EMF packages for tenant DB** — routing is per-connection via the ThreadLocal. Adding tenant-DB entities requires the request to carry a tenant JWT; master-DB repositories work only because platform paths skip the tenant filter.
 - **Three security chains**: `@Order(1)` public (swagger/`/health`), `@Order(2)` `/api/v1/platform/**` (JWT + `DaoAuthenticationProvider`), `@Order(3)` `/api/v1/tenant/**` (JWT only, no `UserDetailsService` — credentials live in per-tenant DBs). A path matching **no** chain runs with no `SecurityContext`, so any new URL prefix needs its own chain.
 - **Login cannot be wrapped in one transaction** (`TenantAuthServiceImpl`): the first statement must read the master DB to turn a slug into a database name, and a transaction opened before the context exists binds the master connection. It sets/clears `TenantContextHolder` manually instead.
+- **`spring.jpa.open-in-view` must stay `false`.** With it on, one EntityManager and the JDBC connection its Hibernate session already holds live for the whole request: the master lookup at the start of login pins the *master* connection, so the later tenant query reuses it and routing is never re-evaluated — it fails with `relation "tenant_users" does not exist` even though `determineTargetDataSource()` would have returned the tenant pool. Turning it off means each transaction resolves the routing DataSource at `getConnection()` time. Because there is then no session left after a service method returns, entities returned out of a transaction must be fully fetched: `TenantUserRepository.findByEmail` carries `@EntityGraph(attributePaths = "role")` for the login path, which maps the user outside a transaction.
 
 ## Persistence
 
@@ -64,7 +65,7 @@ Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant supply chain o
 - `.env.example` lists `SUPER_ADMIN_EMAIL` but it is unused (see Security above).
 - `src/test` does not exist; there is no test suite.
 - Tenant provisioning runs inside `TenantServiceImpl.create`'s master transaction. A rollback after the tenant row is saved leaves an orphaned tenant database behind.
-- `TenantRootUserProvisioner` only logs the root user's temporary password. It is not returned by the tenant creation response, so it must be captured from the log.
+- The root user's temporary password is returned once, in `rootUser.temporaryPassword` of the tenant creation response (`TenantCreatedResponse`); it is not stored anywhere in clear text.
 - The tenant refresh token returned by `/api/v1/tenant/auth/login` is unusable (no `tenant_refresh_tokens` table).
 - Only the `tenant_user:*` permissions exist inside tenant databases; roles other than `ROOT` can only be created directly in SQL.
 - `POST /api/v1/tenant/users` cannot create the very first non-root role — role management endpoints do not exist yet.

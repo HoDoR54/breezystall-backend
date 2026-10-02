@@ -1,6 +1,7 @@
 package com.supplychain.tenant.user.repository;
 
 import com.supplychain.tenant.user.entity.TenantUser;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -10,6 +11,12 @@ import java.util.UUID;
 
 public interface TenantUserRepository extends JpaRepository<TenantUser, UUID> {
 
+    /**
+     * Fetches the role in the same statement. Login maps the user outside any
+     * transaction, and {@code open-in-view} is off, so a lazy role proxy would
+     * have no session left to initialize it.
+     */
+    @EntityGraph(attributePaths = "role")
     Optional<TenantUser> findByEmail(String email);
 
     /**

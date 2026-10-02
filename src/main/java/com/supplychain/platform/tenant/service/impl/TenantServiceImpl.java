@@ -7,12 +7,14 @@ import com.supplychain.common.shared.web.pagination.PageRequestDto;
 import com.supplychain.common.shared.web.pagination.PageResponseDto;
 import com.supplychain.platform.tenant.dto.req.CreateTenantRequest;
 import com.supplychain.platform.tenant.dto.req.UpdateTenantRequest;
+import com.supplychain.platform.tenant.dto.res.TenantCreatedResponse;
 import com.supplychain.platform.tenant.dto.res.TenantResponse;
 import com.supplychain.platform.tenant.entity.Tenant;
 import com.supplychain.platform.tenant.enums.TenantStatus;
 import com.supplychain.platform.tenant.mapper.TenantMapper;
 import com.supplychain.platform.tenant.repository.TenantRepository;
 import com.supplychain.platform.tenant.service.TenantService;
+import com.supplychain.tenant.provisioning.ProvisionedRootUser;
 import com.supplychain.tenant.provisioning.TenantRootUserProvisioner;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -34,7 +36,7 @@ public class TenantServiceImpl implements TenantService {
 
 
     @Override
-    public TenantResponse create(CreateTenantRequest request) {
+    public TenantCreatedResponse create(CreateTenantRequest request) {
 
         String slug = generateSlug(request.getName());
 
@@ -71,10 +73,11 @@ public class TenantServiceImpl implements TenantService {
         // Creates and migrates the tenant database, then inserts the ROOT user.
         // Runs inside this master transaction, so a later rollback here would
         // leave the tenant database behind.
-        tenantRootUserProvisioner.provision(saved);
+        ProvisionedRootUser rootUser =
+                tenantRootUserProvisioner.provision(saved);
 
 
-        return tenantMapper.toResponse(saved);
+        return tenantMapper.toCreatedResponse(saved, rootUser);
     }
 
 

@@ -7,6 +7,7 @@ import com.supplychain.common.shared.web.pagination.PageResponseDto;
 import com.supplychain.platform.rbac.PlatformPermissions;
 import com.supplychain.platform.tenant.dto.req.CreateTenantRequest;
 import com.supplychain.platform.tenant.dto.req.UpdateTenantRequest;
+import com.supplychain.platform.tenant.dto.res.TenantCreatedResponse;
 import com.supplychain.platform.tenant.dto.res.TenantResponse;
 import com.supplychain.platform.tenant.service.TenantService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,10 +33,10 @@ public class TenantController {
     @RequirePermission(PlatformPermissions.TENANT_CREATE)
     @Operation(
             summary = "create a tenant",
-            description = "creates a new tenant."
+            description = "creates a new tenant and returns the root user's temporary password."
     )
     @PostMapping
-    public TenantResponse create(
+    public TenantCreatedResponse create(
             @Valid @RequestBody CreateTenantRequest request
     ) {
 

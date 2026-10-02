@@ -6,8 +6,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.flywaydb.core.Flyway;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 import org.springframework.stereotype.Component;
+import org.springframework.util.ClassUtils;
 
 import java.sql.Connection;
+import java.sql.Driver;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
@@ -33,6 +35,8 @@ import java.util.regex.Pattern;
 public class TenantMigrationRunner {
 
     private static final String TENANT_MIGRATION_LOCATION = "classpath:db/migration/tenant";
+
+    private static final String DRIVER_CLASS_NAME = "org.postgresql.Driver";
 
     private static final String MAINTENANCE_DATABASE = "postgres";
 
@@ -63,9 +67,11 @@ public class TenantMigrationRunner {
 
     private SimpleDriverDataSource tenantDataSource(String databaseName) {
 
-        // The driver is resolved from the JDBC URL: the postgres dependency is
-        // runtime scoped, so org.postgresql.Driver cannot be named here.
+        // The driver must be set explicitly: SimpleDriverDataSource does not infer it
+        // from the JDBC URL. The postgres dependency is runtime scoped, so the
+        // class is resolved by name at runtime rather than referenced here.
         SimpleDriverDataSource dataSource = new SimpleDriverDataSource();
+        dataSource.setDriverClass(driverClass());
         dataSource.setUrl("jdbc:postgresql://%s:%d/%s".formatted(
                 properties.getHost(),
                 properties.getPort(),
@@ -74,6 +80,21 @@ public class TenantMigrationRunner {
         dataSource.setUsername(properties.getUsername());
         dataSource.setPassword(properties.getPassword());
         return dataSource;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Class<? extends Driver> driverClass() {
+        try {
+            return (Class<? extends Driver>) ClassUtils.forName(
+                    DRIVER_CLASS_NAME,
+                    TenantMigrationRunner.class.getClassLoader()
+            );
+        } catch (ClassNotFoundException ex) {
+            throw new TenantMigrationException(
+                    "JDBC driver not on the classpath: " + DRIVER_CLASS_NAME,
+                    ex
+            );
+        }
     }
 
     private void createDatabaseIfAbsent(String databaseName) {

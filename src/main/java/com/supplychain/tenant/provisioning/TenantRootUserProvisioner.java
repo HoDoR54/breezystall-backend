@@ -4,6 +4,7 @@ import com.supplychain.common.infrastructure.persistence.migration.TenantMigrati
 import com.supplychain.common.infrastructure.tenant.TenantContext;
 import com.supplychain.common.infrastructure.tenant.TenantContextHolder;
 import com.supplychain.platform.tenant.entity.Tenant;
+import com.supplychain.tenant.user.entity.TenantUser;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -20,8 +21,9 @@ import java.util.Base64;
  * context itself rather than relying on {@code TenantFilter}. The context is
  * always cleared, because that thread returns to a pool.
  *
- * <p>The temporary password is only logged. Callers that need to hand it to
- * someone should return it from the tenant creation response instead.
+ * <p>The temporary password is logged and returned as a
+ * {@link ProvisionedRootUser} so the caller can hand it over; it is not stored
+ * anywhere in clear text.
  */
 @Component
 @RequiredArgsConstructor
@@ -37,9 +39,9 @@ public class TenantRootUserProvisioner {
 
 
     /**
-     * @return the generated temporary password for the root user
+     * @return the created root user, including its temporary password
      */
-    public String provision(Tenant tenant) {
+    public ProvisionedRootUser provision(Tenant tenant) {
 
         String databaseName =
                 tenant.getDatabaseName();
@@ -58,8 +60,10 @@ public class TenantRootUserProvisioner {
 
         TenantContextHolder.setContext(context);
 
+        TenantUser rootUser;
+
         try {
-            tenantRootUserWriter.write(
+            rootUser = tenantRootUserWriter.write(
                     tenant.getContactEmail(),
                     temporaryPassword
             );
@@ -75,7 +79,11 @@ public class TenantRootUserProvisioner {
                 temporaryPassword
         );
 
-        return temporaryPassword;
+        return new ProvisionedRootUser(
+                rootUser.getId(),
+                rootUser.getEmail(),
+                temporaryPassword
+        );
     }
 
 
