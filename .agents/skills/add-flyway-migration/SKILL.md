@@ -1,14 +1,15 @@
 ---
-description: Add a Flyway schema migration for the master (platform) database and keep the matching JPA entity in sync with ddl-auto=validate. Use for any schema change (table, column, index, constraint).
+name: add-flyway-migration
+description: Add a Flyway schema migration for the master (platform) database or tenant database, and keep the matching JPA entity in sync with ddl-auto=validate. Use for any schema change (table, column, index, constraint).
 ---
 
 # Add a Flyway migration
 
 ## 1. Master vs tenant ownership
 
-- Master/platform tables (anything under `com.supplychain.platform` or `common`): migrate in `src/main/resources/db/migration/master/` — this is the **only** location Flyway runs (configured in `application.yml`: `spring.flyway.locations: classpath:db/migration/master`).
-- Tenant tables: `db/migration/tenant/` exists but is **empty and NOT auto-run**. There is no tenant-DB code yet. If asked to create a tenant migration, flag that it must be applied manually per tenant DB and there is no precedent in the repo.
-- Decision rule: entity/repository lives in `platform/**` → master migration. Anything needing a tenant JWT to reach → tenant migration (none exist yet).
+- Master/platform tables (anything under `com.supplychain.platform` or `common`): migrate in `src/main/resources/db/migration/master/` — this is auto-run by Flyway on master DB startup (configured in `application.yml`: `spring.flyway.locations: classpath:db/migration/master`).
+- Tenant tables (anything under `com.supplychain.tenant`): migrate in `src/main/resources/db/migration/tenant/` — applied per tenant database by `TenantMigrationRunner` (invoked during tenant provisioning or migration maintenance).
+- Decision rule: entity/repository lives in `platform/**` → master migration. Anything needing a tenant JWT or living in tenant DB → tenant migration.
 
 ## 2. Determine the next version
 

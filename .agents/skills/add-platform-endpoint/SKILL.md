@@ -1,4 +1,5 @@
 ---
+name: add-platform-endpoint
 description: Add a new REST resource under /api/v1/platform/... following this repo's per-feature pattern (entity, repository, mapper, DTOs, service, controller, permission wiring). Use when creating a new platform CRUD feature or endpoint.
 ---
 

@@ -1,4 +1,5 @@
 ---
+name: verify-build
 description: Standard verification workflow for this repo — compile checks, MapStruct failure diagnosis, Flyway/Hibernate startup validation, and separating pre-existing failures from ones you introduced. Use before claiming any task complete.
 ---
 
