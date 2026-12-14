@@ -101,6 +101,20 @@ public class TenantController {
     }
 
 
+    @RequirePermission(PlatformPermissions.TENANT_MIGRATE)
+    @Operation(
+            summary = "migrate a tenant database",
+            description = "runs pending tenant database migrations. Safe to call repeatedly."
+    )
+    @PostMapping("/{id}/migrate")
+    public TenantResponse migrate(
+            @PathVariable UUID id
+    ) {
+
+        return tenantService.migrate(id);
+    }
+
+
     @RequirePermission(PlatformPermissions.TENANT_SUSPEND)
     @Operation(
             summary = "unsuspend a tenant",

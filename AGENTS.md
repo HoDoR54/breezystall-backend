@@ -63,10 +63,10 @@ Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant supply chain o
 
 ## Known gaps
 
-- `TenantDataSourceProvider.evict()` is dead code — suspending a tenant does not close its pool.
+- `POST /api/v1/platform/tenants/{id}/migrate` re-runs `TenantMigrationRunner` for an existing tenant DB (Flyway-idempotent). Tenant DBs created before a new tenant migration existed can be brought current this way; there is still no bulk "migrate all tenants" path.
+- Tenant provisioning compensates on failure: `TenantServiceImpl.create` drops the tenant database only if it did not exist before provisioning (`TenantMigrationRunner.databaseExists`/`dropDatabase`, `DROP DATABASE ... WITH (FORCE)`).
 - `.opencode/skill` is a tracked symlink to `.agents/skills/` kept for backwards compatibility — intentional, not dead weight.
 - Test suite is young: unit tests for JWT/refresh-token/role services plus ITs covering tenant lifecycle, soft-delete, refresh rotation/logout, and role CRUD (`TenantLifecycleIT`, `TenantUserSoftDeleteIT`, `TenantAuthRefreshIT`, `TenantRoleIT`). Coverage of platform auth/RBAC/audit endpoints is still missing — see the `write-tests` skill for what each new change requires.
-- Tenant provisioning runs inside `TenantServiceImpl.create`'s master transaction. A rollback after the tenant row is saved leaves an orphaned tenant database behind.
+- Suspending a tenant evicts its Hikari pool (`TenantServiceImpl.suspend` → `TenantDataSourceProvider.evict`); in-flight requests on that pool may error, and the pool lazily recreates on unsuspend.
 - The root user's temporary password is returned once, in `rootUser.temporaryPassword` of the tenant creation response (`TenantCreatedResponse`); it is not stored anywhere in clear text.
-- Tenant DBs migrated before V2 lack `tenant_refresh_tokens` and the `tenant_role:*` permissions — `TenantMigrationRunner` only runs at provisioning, so existing tenant databases need a manual re-migration path (none exists yet).
 - `TenantRefreshToken` has no soft delete (mirrors the platform entity; rows are revoked or removed by the cleanup job).

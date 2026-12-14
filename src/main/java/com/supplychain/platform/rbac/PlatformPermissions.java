@@ -47,6 +47,9 @@ public final class PlatformPermissions {
     public static final String TENANT_SUSPEND =
             TENANT + ":suspend";
 
+    public static final String TENANT_MIGRATE =
+            TENANT + ":migrate";
+
 
     public static final String SETTING_READ =
             SETTING + ":read";

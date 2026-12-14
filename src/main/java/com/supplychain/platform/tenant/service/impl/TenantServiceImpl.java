@@ -1,5 +1,7 @@
 package com.supplychain.platform.tenant.service.impl;
 
+import com.supplychain.common.infrastructure.persistence.datasource.TenantDataSourceProvider;
+import com.supplychain.common.infrastructure.persistence.migration.TenantMigrationRunner;
 import com.supplychain.common.shared.exception.DuplicateResourceException;
 import com.supplychain.common.shared.exception.ResourceNotFoundException;
 import com.supplychain.common.shared.util.PageMapper;
@@ -33,6 +35,8 @@ public class TenantServiceImpl implements TenantService {
     private final TenantRepository tenantRepository;
     private final TenantMapper tenantMapper;
     private final TenantRootUserProvisioner tenantRootUserProvisioner;
+    private final TenantMigrationRunner tenantMigrationRunner;
+    private final TenantDataSourceProvider tenantDataSourceProvider;
 
 
     @Override
@@ -57,6 +61,11 @@ public class TenantServiceImpl implements TenantService {
         }
 
 
+        // CREATE DATABASE and Flyway cannot join this transaction — check
+        // beforehand so rollback only drops a database we just created.
+        boolean databaseExisted =
+                tenantMigrationRunner.databaseExists(request.getDatabaseName());
+
         Tenant tenant = Tenant.builder()
                 .name(request.getName())
                 .slug(slug)
@@ -72,12 +81,39 @@ public class TenantServiceImpl implements TenantService {
 
         // Creates and migrates the tenant database, then inserts the ROOT user.
         // Runs inside this master transaction, so a later rollback here would
-        // leave the tenant database behind.
-        ProvisionedRootUser rootUser =
-                tenantRootUserProvisioner.provision(saved);
+        // leave the tenant database behind — compensate by dropping it, but only
+        // when it did not exist before provisioning.
+        try {
+            ProvisionedRootUser rootUser =
+                    tenantRootUserProvisioner.provision(saved);
+
+            return tenantMapper.toCreatedResponse(saved, rootUser);
+        } catch (RuntimeException ex) {
+            compensateFailedProvisioning(
+                    request.getDatabaseName(),
+                    databaseExisted,
+                    ex
+            );
+            throw ex;
+        }
+    }
 
 
-        return tenantMapper.toCreatedResponse(saved, rootUser);
+    private void compensateFailedProvisioning(
+            String databaseName,
+            boolean databaseExisted,
+            RuntimeException cause
+    ) {
+
+        if (databaseExisted) {
+            return;
+        }
+
+        try {
+            tenantMigrationRunner.dropDatabase(databaseName);
+        } catch (RuntimeException dropEx) {
+            cause.addSuppressed(dropEx);
+        }
     }
 
 
@@ -145,6 +181,10 @@ public class TenantServiceImpl implements TenantService {
         tenant.setStatus(TenantStatus.SUSPENDED);
 
         tenantRepository.save(tenant);
+
+        // Close the tenant's connection pool; TenantLookupService rejects
+        // suspended tenants, and unsuspend recreates it lazily.
+        tenantDataSourceProvider.evict(tenantId);
     }
 
 
@@ -156,6 +196,18 @@ public class TenantServiceImpl implements TenantService {
         tenant.setStatus(TenantStatus.ACTIVE);
 
         tenantRepository.save(tenant);
+    }
+
+
+    @Override
+    public TenantResponse migrate(UUID tenantId) {
+
+        Tenant tenant = findTenant(tenantId);
+
+        // Flyway is idempotent — already-current databases are a no-op.
+        tenantMigrationRunner.migrate(tenant.getDatabaseName());
+
+        return tenantMapper.toResponse(tenant);
     }
 
 

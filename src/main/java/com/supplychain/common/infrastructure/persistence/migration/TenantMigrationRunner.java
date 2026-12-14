@@ -125,7 +125,14 @@ public class TenantMigrationRunner {
         }
     }
 
-    private boolean databaseExists(String databaseName) {
+    /**
+     * Whether the tenant database exists on the server. Used by tenant
+     * provisioning to decide whether a failed creation may safely drop the
+     * database it just made.
+     */
+    public boolean databaseExists(String databaseName) {
+
+        requireSafeIdentifier(databaseName);
 
         try (Connection connection = DriverManager.getConnection(
                 maintenanceUrl(),
@@ -143,6 +150,37 @@ public class TenantMigrationRunner {
         } catch (Exception ex) {
             throw new TenantMigrationException(
                     "Failed to check for tenant database: " + databaseName,
+                    ex
+            );
+        }
+    }
+
+    /**
+     * Drops a tenant database. Destructive — callers must only invoke this for
+     * databases they just created (see {@code TenantServiceImpl.create}
+     * rollback compensation), never for a pre-existing one.
+     */
+    public void dropDatabase(String databaseName) {
+
+        requireSafeIdentifier(databaseName);
+
+        // DROP DATABASE cannot run inside a transaction or while sessions are
+        // connected; WITH (FORCE) terminates them (PostgreSQL 13+).
+        try (Connection connection = DriverManager.getConnection(
+                maintenanceUrl(),
+                properties.getUsername(),
+                properties.getPassword());
+             Statement statement = connection.createStatement()) {
+
+            statement.execute(
+                    "DROP DATABASE IF EXISTS \"%s\" WITH (FORCE)".formatted(databaseName)
+            );
+
+            log.info("Tenant database dropped: {}", databaseName);
+
+        } catch (Exception ex) {
+            throw new TenantMigrationException(
+                    "Failed to drop tenant database: " + databaseName,
                     ex
             );
         }

@@ -25,4 +25,6 @@ public interface TenantService {
     void suspend(UUID tenantId);
 
     void unsuspend(UUID tenantId);
+
+    TenantResponse migrate(UUID tenantId);
 }

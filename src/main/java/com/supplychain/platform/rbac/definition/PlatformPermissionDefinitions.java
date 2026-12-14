@@ -86,6 +86,13 @@ public final class PlatformPermissionDefinitions {
                     "Allows suspending and reactivating tenants."
             );
 
+    public static final PermissionDefinition TENANT_MIGRATE =
+            new PermissionDefinition(
+                    "tenant",
+                    "migrate",
+                    "Allows running tenant database migrations."
+            );
+
 
     public static final PermissionDefinition SETTING_READ =
             new PermissionDefinition(
@@ -124,6 +131,7 @@ public final class PlatformPermissionDefinitions {
             TENANT_READ,
             TENANT_UPDATE,
             TENANT_SUSPEND,
+            TENANT_MIGRATE,
 
             SETTING_READ,
             SETTING_UPDATE,

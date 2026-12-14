@@ -41,6 +41,18 @@ class TenantLifecycleIT extends AbstractPostgresIT {
         String temporaryPassword = tenant.get("rootUser").get("temporaryPassword").asText();
         assertThat(temporaryPassword).isNotBlank();
 
+        // ---- re-migration (idempotent — already-current DB is a no-op) ------
+        ResponseEntity<JsonNode> migrate = exchange(
+                HttpMethod.POST, "/api/v1/platform/tenants/" + tenantId + "/migrate",
+                null, platformToken);
+        assertThat(migrate.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(migrate.getBody().get("data").get("status").asText()).isEqualTo("ACTIVE");
+
+        ResponseEntity<JsonNode> migrateMissing = exchange(
+                HttpMethod.POST, "/api/v1/platform/tenants/" + UUID.randomUUID() + "/migrate",
+                null, platformToken);
+        assertThat(migrateMissing.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+
         // ---- tenant login (proves tenant DB routing + migrations) ---------
         String tenantToken = tenantAccessToken(slug, contactEmail, temporaryPassword);
         assertThat(tenantToken).isNotBlank();
