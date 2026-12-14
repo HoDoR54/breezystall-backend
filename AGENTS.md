@@ -35,7 +35,7 @@ Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant supply chain o
 - Authorization is a custom `@RequirePermission("resource:action")` annotation (method + type), enforced by an interceptor in `MethodSecurityConfig`. Authorities are **permission strings**, not `ROLE_*`. No `@PreAuthorize`.
 - Permission strings are split by scope: `PlatformPermissions` (`platform_role:read`, `tenant:read`, …) are backed by `platform_permissions` rows in the master DB; `TenantPermissions` (`tenant_user:read`, …) are backed by `tenant_permissions` rows inside each tenant DB.
 - JWT via jjwt: access token carries `purpose=access`, `email`, `roleId`, `tenantId`, `type`, `enabled`, `permissions`; refresh tokens are stored **SHA-256 hashed** and carry a `jti` (without it, same-second logins collide on the unique `token_hash` index). Platform tokens live in `platform_refresh_tokens` (cleaned daily 03:00 by `RefreshTokenCleanupJob`); tenant tokens live in `tenant_refresh_tokens` inside each tenant DB — login/refresh/logout take a `tenantSlug` so the service can set `TenantContextHolder` manually (same pattern as login, no single transaction), and `TenantRefreshTokenCleanupJob` iterates all tenants nightly at 03:30.
-- Super admin bootstrap: `PlatformUserBootstrap` runs every startup; **email is hardcoded (`hponetaukyou@gmail.com`), `SUPER_ADMIN_EMAIL` env var is not read** — only `SUPER_ADMIN_PASSWORD` is used. RBAC bootstrap (`PlatformRoleBootstrap`, `PlatformPermissionBootstrap`, `PlatformRolePermissionBootstrap`) seeds roles/permissions from `PlatformPermissionDefinitions`.
+- Super admin bootstrap: `PlatformUserBootstrap` runs every startup and reads `SUPER_ADMIN_EMAIL` (defaults to `hponetaukyou@gmail.com` when unset) and `SUPER_ADMIN_PASSWORD`. RBAC bootstrap (`PlatformRoleBootstrap`, `PlatformPermissionBootstrap`, `PlatformRolePermissionBootstrap`) seeds roles/permissions from `PlatformPermissionDefinitions`.
 
 ## Web conventions
 
@@ -64,7 +64,7 @@ Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant supply chain o
 ## Known gaps
 
 - `TenantDataSourceProvider.evict()` is dead code — suspending a tenant does not close its pool.
-- `.env.example` lists `SUPER_ADMIN_EMAIL` but it is unused (see Security above).
+- `.opencode/skill` is a tracked symlink to `.agents/skills/` kept for backwards compatibility — intentional, not dead weight.
 - Test suite is young: unit tests for JWT/refresh-token/role services plus ITs covering tenant lifecycle, soft-delete, refresh rotation/logout, and role CRUD (`TenantLifecycleIT`, `TenantUserSoftDeleteIT`, `TenantAuthRefreshIT`, `TenantRoleIT`). Coverage of platform auth/RBAC/audit endpoints is still missing — see the `write-tests` skill for what each new change requires.
 - Tenant provisioning runs inside `TenantServiceImpl.create`'s master transaction. A rollback after the tenant row is saved leaves an orphaned tenant database behind.
 - The root user's temporary password is returned once, in `rootUser.temporaryPassword` of the tenant creation response (`TenantCreatedResponse`); it is not stored anywhere in clear text.

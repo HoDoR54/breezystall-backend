@@ -23,6 +23,9 @@ public class PlatformUserBootstrap implements BootstrapTask {
     @Value("${SUPER_ADMIN_PASSWORD}")
     private String superAdminPassword;
 
+    @Value("${SUPER_ADMIN_EMAIL:hponetaukyou@gmail.com}")
+    private String superAdminEmail;
+
 
     @Override
     public void execute() {
@@ -31,13 +34,13 @@ public class PlatformUserBootstrap implements BootstrapTask {
                 roleService.findByName("SUPER_ADMIN");
 
 
-        if (!platformUserService.existsByEmail("hponetaukyou@gmail.com")) {
+        if (!platformUserService.existsByEmail(superAdminEmail)) {
 
             platformUserService.create(
                     CreatePlatformUserRequest.builder()
                             .firstName("Super")
                             .lastName("Admin")
-                            .email("hponetaukyou@gmail.com")
+                            .email(superAdminEmail)
                             .passwordHash(
                                     passwordEncoder.encode(superAdminPassword)
                             )
