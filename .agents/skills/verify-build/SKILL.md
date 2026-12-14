@@ -5,7 +5,7 @@ description: Standard verification workflow for this repo — compile checks, Ma
 
 # Verify build
 
-There is no test suite (`src/test` does not exist; `make test` runs nothing) and no CI. Compilation plus startup validation is the only safety net. Match verification depth to the change.
+There is no CI. Compilation, unit tests, and (for risky paths) Testcontainers integration tests are the safety net. Match verification depth to the change. Testing conventions live in the `write-tests` skill — read it before writing or running tests.
 
 ## 1. Always: compile
 
@@ -35,10 +35,13 @@ Bootstrap tasks (RBAC, super admin) also run at startup — a failure there is u
 
 ## 4. Tests
 
-`./mvnw test` exists in the Makefile but there are no test sources. If tests are added later, run the focused ones:
 ```
-./mvnw test -Dtest=ClassName
+make test          # ./mvnw test — unit tests + ITs (surefire/failsafe per write-tests skill)
+./mvnw test -Dtest=ClassName        # focused unit test
+./mvnw verify -Dit.test=ClassName   # focused integration test (adjust to the IT runner convention once set)
 ```
+
+ITs need Docker (Testcontainers). If Docker is down, run unit tests only and say so — do not claim IT coverage you didn't run. New endpoint/service/migration/security changes require the tests listed in the `write-tests` skill's "What requires tests" table.
 
 ## 5. Pre-existing vs introduced failures
 
@@ -48,7 +51,8 @@ Bootstrap tasks (RBAC, super admin) also run at startup — a failure there is u
 
 ## Scope guide
 
-- Java-only change not touching mappers: step 1 only.
+- Java-only change not touching mappers: step 1 (+ unit tests if logic changed).
 - Mapper/DTO changes: steps 1–2.
-- Migration/entity/datasource changes: steps 1–3.
+- Migration/entity/datasource changes: steps 1–3 plus an IT boot check.
+- Endpoint/service/security changes: steps 1, 4 — tests are part of the change, not optional.
 - Never run `make run` for a docs-only or config-comment change.

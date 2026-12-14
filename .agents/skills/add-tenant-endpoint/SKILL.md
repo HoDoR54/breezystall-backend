@@ -32,7 +32,9 @@ Feature package layout (under `src/main/java/com/supplychain/tenant/<feature>/`)
 - Migrations belong in `src/main/resources/db/migration/tenant/` (e.g. `V2__create_...sql`).
 - These are run per-tenant via `TenantMigrationRunner`, not on master startup.
 
-## 5. Verification
+## 5. Tests (required — see the `write-tests` skill)
 
-1. Run `./mvnw compile` to catch MapStruct mapping errors.
-2. Run focused unit/slice tests with `./mvnw test -Dtest=...`.
+1. Unit test the service logic (Mockito + AssertJ): happy path, not-found, duplicate including the soft-delete-bypass check, business rules.
+2. Integration test (`*IT`, Testcontainers Postgres via `AbstractPostgresIT`): provision a tenant (API or service), log in via `/api/v1/tenant/auth/login`, call the endpoint with the tenant JWT — this exercises tenant DB routing, which unit tests cannot. Assert the permission-denied case (403) too.
+3. `./mvnw compile` to catch MapStruct mapping errors.
+4. `./mvnw test` / `./mvnw verify` for the focused tests.

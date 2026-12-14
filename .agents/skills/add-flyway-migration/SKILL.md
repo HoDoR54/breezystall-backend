@@ -38,8 +38,9 @@ For each migrated table, the JPA entity must match **exactly** (column names via
 ## 5. Verify
 
 1. `./mvnw compile`.
-2. Start the app against the dev DB (`make run`, needs `.env`): Flyway applies the migration, then Hibernate `validate` checks parity. Watch startup logs for `Schema-validation:` errors — they name the exact mismatched table/column.
-3. `make db-seed` is not needed for schema changes (bootstrap tasks run on every startup anyway).
+2. Tests: `ddl-auto` is `none`, so nothing validates entity↔migration parity automatically — an IT boot (`AbstractPostgresIT`, Testcontainers) is the cheapest check that Flyway applies cleanly and Hibernate accepts the entity mapping. See the `write-tests` skill.
+3. Start the app against the dev DB (`make run`, needs `.env`): Flyway applies the migration on master; tenant migrations apply when a tenant is provisioned/migrated. Watch startup logs for `Schema-validation:` errors — they name the exact mismatched table/column.
+4. `make db-seed` is not needed for schema changes (bootstrap tasks run on every startup anyway).
 
 ## Scope rule
 

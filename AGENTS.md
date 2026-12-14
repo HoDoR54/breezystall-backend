@@ -6,7 +6,7 @@ Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant supply chain o
 
 - Run app: `make run` (or `./mvnw spring-boot:run`) — requires `.env` (copy from `.env.example`; loaded via spring-dotenv)
 - Seed DB: `make db-seed` (runs app with `--seed`; `SeederRunner` is an `ApplicationRunner` gated on the `seed` option). Note: bootstrap tasks (RBAC, super admin) run on **every** startup via `BootstrapRunner` on `ApplicationReadyEvent` — seeding with `--seed` is separate.
-- Tests: `make test` (`./mvnw test`) — no test sources exist yet
+- Tests: `make test` (`./mvnw test`) runs unit `*Test` and integration `*IT` classes — ITs use a shared Testcontainers Postgres (see `write-tests` skill and `AbstractPostgresIT`); they need Docker but never touch the dev DB. Dev DB: `supply-chain-master-db` on the `supply-chain-postgres` container from `../supply-chain-ops-infra/docker-compose.yml` (localhost:5432).
 - Compile check: `./mvnw compile`
 
 ## Architecture
@@ -56,7 +56,8 @@ Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant supply chain o
   - `add-platform-endpoint` — new REST resource under `/api/v1/platform/...` (entity → repository → mapper → DTOs → service → controller → permission wiring)
   - `add-tenant-endpoint` — new REST resource under `/api/v1/tenant/...` (tenant DB routing, soft delete handling, TenantPermissions, and tenant JWT security)
   - `add-flyway-migration` — Flyway schema migration for master or tenant DBs, and entity parity
-  - `verify-build` — standard verification workflow (`./mvnw compile`, MapStruct/Lombok failure diagnosis, startup validation)
+  - `write-tests` — testing stack and conventions (unit vs `*IT` integration tests, Testcontainers base class, what requires tests)
+  - `verify-build` — standard verification workflow (`./mvnw compile`, MapStruct/Lombok failure diagnosis, startup validation, running tests)
   - `typesafe-ai` — TypeSafe System One / Jev typed judgments (routing, ranking, extraction, verification); load when a feature needs LLM-based semantic decisions, and read the live docs it links to
 - Meaningful agent-assisted work is logged in `docs/agent-log/` (see its README). This file holds current project knowledge; the log holds history.
 
@@ -64,7 +65,7 @@ Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant supply chain o
 
 - `TenantDataSourceProvider.evict()` is dead code — suspending a tenant does not close its pool.
 - `.env.example` lists `SUPER_ADMIN_EMAIL` but it is unused (see Security above).
-- `src/test` does not exist; there is no test suite.
+- Test suite is young: `JwtServiceTest` (unit) plus `TenantLifecycleIT` and `TenantUserSoftDeleteIT` (Testcontainers ITs covering provisioning, tenant login routing, suspend/unsuspend, security chains, soft-delete 409/404). Coverage of platform auth/RBAC/audit endpoints and remaining tenant flows is still missing — see the `write-tests` skill for what each new change requires.
 - Tenant provisioning runs inside `TenantServiceImpl.create`'s master transaction. A rollback after the tenant row is saved leaves an orphaned tenant database behind.
 - The root user's temporary password is returned once, in `rootUser.temporaryPassword` of the tenant creation response (`TenantCreatedResponse`); it is not stored anywhere in clear text.
 - The tenant refresh token returned by `/api/v1/tenant/auth/login` is unusable (no `tenant_refresh_tokens` table).

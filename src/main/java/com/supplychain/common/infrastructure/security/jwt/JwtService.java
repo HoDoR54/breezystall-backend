@@ -117,6 +117,10 @@ public class JwtService {
 
         return Jwts.builder()
                 .subject(principal.getUserId().toString())
+                // jti makes every issued token unique: without it, two
+                // refreshes within the same second produce identical JWTs and
+                // the second insert violates uc_platform_refresh_tokens_token_hash.
+                .id(UUID.randomUUID().toString())
                 .issuer(jwtProperties.getIssuer())
                 .issuedAt(Date.from(now))
                 .expiration(

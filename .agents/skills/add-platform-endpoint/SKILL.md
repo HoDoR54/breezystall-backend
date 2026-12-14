@@ -60,9 +60,10 @@ Plain `interface XxxRepository extends JpaRepository<Xxx, UUID>` in `<feature>/r
 - Add the constant string to `PlatformPermissions` (`platform/rbac/`), format `"resource:action"` (e.g. `"platform_tenant:create"`).
 - `PlatformPermissionBootstrap`/`PlatformRolePermissionBootstrap` seed and grant it to SUPER_ADMIN automatically on next startup — no data work needed.
 
-## 9. Verify
+## 9. Tests (required — see the `write-tests` skill)
 
-1. `./mvnw compile` — catches MapStruct unmapped-target errors.
-2. If schema was added: run the app (`make run`) against a dev DB so Flyway migrates and Hibernate `validate` checks entity/migration parity.
-3. Restart also re-runs RBAC bootstrap, which inserts the new permission.
-4. Verify auth: login as super admin, call the endpoint without/with the token, and check `GET /api/v1/platform/permissions` includes the new permission.
+1. Unit test the service: happy path, not-found → `ResourceNotFoundException`, duplicate → `DuplicateResourceException`, and any business rules. Mockito + AssertJ, no Spring context.
+2. Integration test (`*IT`, Testcontainers Postgres via `AbstractPostgresIT`): call the endpoint with a platform JWT — once with a role that has the permission (expect success) and once without (expect 403). For list endpoints, assert the `PageResponseDto` envelope shape.
+3. `./mvnw compile` — catches MapStruct unmapped-target errors.
+4. If schema was added: an IT boot also validates Flyway + entity parity; `make run` against the dev DB additionally re-runs RBAC bootstrap, which inserts the new permission.
+5. Verify auth manually if needed: login as super admin, check `GET /api/v1/platform/permissions` includes the new permission.

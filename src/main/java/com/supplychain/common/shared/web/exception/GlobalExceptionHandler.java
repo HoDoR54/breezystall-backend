@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -98,6 +99,25 @@ public class GlobalExceptionHandler {
 
         log.warn("Forbidden request [{}] {}: {}", ex.getErrorCode(), request.getRequestURI(), ex.getMessage());
         return respond(HttpStatus.FORBIDDEN, ex, request);
+    }
+
+    // Spring Security's authorization manager throws AccessDeniedException
+    // (AuthorizationDeniedException) from the @RequirePermission interceptor —
+    // outside the security filter chain, so it lands here, not in a 403 entry
+    // point. Map it explicitly or every denied request becomes a 500.
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(
+            AccessDeniedException ex, HttpServletRequest request) {
+
+        log.warn("Access denied [{}] {}: {}", "ACCESS_DENIED", request.getRequestURI(), ex.getMessage());
+        ErrorResponse body = buildBody(
+                HttpStatus.FORBIDDEN,
+                "You do not have permission to perform this action",
+                "ACCESS_DENIED",
+                request,
+                null
+        );
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
     }
 
     // FALLBACKS
