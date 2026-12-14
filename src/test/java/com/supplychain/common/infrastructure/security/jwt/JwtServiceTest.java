@@ -92,4 +92,38 @@ class JwtServiceTest {
         assertThat(claims.get("tenantId", String.class))
                 .isEqualTo(principal.getTenantId().toString());
     }
+
+    @Test
+    void twoFactorToken_roundTripsSubjectAndTenant() {
+        UUID userId = UUID.randomUUID();
+        UUID tenantId = UUID.randomUUID();
+
+        String token = jwtService.generateTwoFactorToken(userId, tenantId);
+        Claims claims = jwtService.extractTwoFactorClaims(token);
+
+        assertThat(claims.getSubject()).isEqualTo(userId.toString());
+        assertThat(claims.get("purpose", String.class)).isEqualTo("two_factor");
+        assertThat(claims.get("tenantId", String.class))
+                .isEqualTo(tenantId.toString());
+        // No permissions or role claims leak into the pending token.
+        assertThat(claims.get("permissions")).isNull();
+    }
+
+    @Test
+    void twoFactorToken_isRejectedAsAccessToken() {
+        String token = jwtService.generateTwoFactorToken(
+                UUID.randomUUID(), UUID.randomUUID());
+
+        assertThatThrownBy(() -> jwtService.extractPrincipal(token))
+                .isInstanceOf(JwtAuthenticationException.class);
+    }
+
+    @Test
+    void accessToken_isRejectedAsTwoFactorToken() {
+        String token = jwtService.generateAccessToken(principal(UserType.TENANT));
+
+        assertThatThrownBy(() -> jwtService.extractTwoFactorClaims(token))
+                .isInstanceOf(JwtAuthenticationException.class)
+                .hasMessageContaining("two-factor");
+    }
 }

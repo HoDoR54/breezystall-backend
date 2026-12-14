@@ -75,6 +75,7 @@ public abstract class AbstractPostgresIT {
         // depend on a developer's local env file.
         registry.add("SPRING_APPLICATION_NAME", () -> "supply-chain-ops-it");
         registry.add("JWT_SECRET", () -> JWT_SECRET);
+        registry.add("APP_SECRETS_KEY", () -> "it-app-secrets-key-0123456789abcdef");
         registry.add("SUPER_ADMIN_PASSWORD", () -> SUPER_ADMIN_PASSWORD);
         registry.add("DB_HOST", POSTGRES::getHost);
         registry.add("DB_PORT", POSTGRES::getFirstMappedPort);

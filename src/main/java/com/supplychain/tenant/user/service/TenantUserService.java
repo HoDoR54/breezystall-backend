@@ -27,6 +27,9 @@ public interface TenantUserService {
 
     Optional<TenantUser> findById(UUID userId);
 
+    /** Role-eager variant of {@link #findById} for paths that map the user outside a transaction. */
+    Optional<TenantUser> findByIdWithRole(UUID userId);
+
     Optional<TenantUser> findByEmail(String email);
 
     boolean existsByEmail(String email);

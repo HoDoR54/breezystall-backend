@@ -2,8 +2,11 @@ package com.supplychain.tenant.user.entity;
 
 import com.supplychain.common.infrastructure.persistence.entity.AuditableEntity;
 import com.supplychain.tenant.rbac.entity.TenantRole;
+import com.supplychain.tenant.user.enums.TwoFactorMethod;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -61,6 +64,27 @@ public class TenantUser extends AuditableEntity {
     @Builder.Default
     @Column(name = "deleted_at")
     private Instant deletedAt = null;
+
+    /**
+     * Opt-in two-factor state. {@code twoFactorMethod} and {@code totpSecret}
+     * may be populated while {@code twoFactorEnabled} is still false — that is
+     * the pending-enrollment state written by {@code /two-factor/setup}.
+     */
+    @Builder.Default
+    @Column(name = "two_factor_enabled", nullable = false)
+    private boolean twoFactorEnabled = false;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "two_factor_method", length = 30)
+    private TwoFactorMethod twoFactorMethod;
+
+    /**
+     * Base32 TOTP secret for the GOOGLE_AUTHENTICATOR channel, written during
+     * setup and cleared on disable. Stored alongside the credentials it
+     * protects — encrypt at rest before production use.
+     */
+    @Column(name = "totp_secret", length = 64)
+    private String totpSecret;
 
     public void softDelete() {
         this.deletedAt = Instant.now();

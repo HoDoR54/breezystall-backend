@@ -1,14 +1,19 @@
 package com.supplychain.tenant.auth.service.impl;
 
+import com.supplychain.common.infrastructure.mail.EmailService;
 import com.supplychain.common.infrastructure.security.authentication.UserPrincipal;
 import com.supplychain.common.infrastructure.security.jwt.JwtService;
+import com.supplychain.common.infrastructure.security.totp.TotpService;
 import com.supplychain.common.infrastructure.tenant.TenantContext;
 import com.supplychain.common.infrastructure.tenant.TenantContextHolder;
 import com.supplychain.common.infrastructure.tenant.TenantLookupService;
+import com.supplychain.common.shared.exception.BusinessException;
 import com.supplychain.common.shared.exception.ResourceNotFoundException;
 import com.supplychain.common.shared.exception.UnauthorizedException;
 import com.supplychain.tenant.auth.dto.req.TenantLoginRequest;
 import com.supplychain.tenant.auth.dto.req.TenantTokenRequest;
+import com.supplychain.tenant.auth.dto.req.TenantTwoFactorRequestBody;
+import com.supplychain.tenant.auth.dto.req.TenantTwoFactorVerifyRequest;
 import com.supplychain.tenant.auth.dto.res.TenantAuthenticatedUserResponse;
 import com.supplychain.tenant.auth.dto.res.TenantLoginResponse;
 import com.supplychain.tenant.auth.entity.TenantRefreshToken;
@@ -16,8 +21,10 @@ import com.supplychain.tenant.auth.mapper.TenantAuthMapper;
 import com.supplychain.tenant.auth.security.TenantUserPrincipalMapper;
 import com.supplychain.tenant.auth.service.TenantAuthService;
 import com.supplychain.tenant.auth.service.TenantRefreshTokenService;
+import com.supplychain.tenant.auth.service.TenantTwoFactorCodeService;
 import com.supplychain.tenant.rbac.service.TenantRolePermissionService;
 import com.supplychain.tenant.user.entity.TenantUser;
+import com.supplychain.tenant.user.enums.TwoFactorMethod;
 import com.supplychain.tenant.user.service.TenantUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -53,6 +60,9 @@ public class TenantAuthServiceImpl implements TenantAuthService {
     private final JwtService jwtService;
     private final TenantUserPrincipalMapper tenantUserPrincipalMapper;
     private final TenantAuthMapper tenantAuthMapper;
+    private final TenantTwoFactorCodeService twoFactorCodeService;
+    private final TotpService totpService;
+    private final EmailService emailService;
 
 
     @Override
@@ -93,11 +103,161 @@ public class TenantAuthServiceImpl implements TenantAuthService {
                 );
             }
 
+            // Correct password but a second factor is enrolled: hand back a
+            // short-lived two-factor token instead of real credentials.
+            if (user.isTwoFactorEnabled()) {
+                return TenantLoginResponse.builder()
+                        .requiresTwoFactor(true)
+                        .twoFactorToken(
+                                jwtService.generateTwoFactorToken(
+                                        user.getId(),
+                                        context.getTenantId()
+                                )
+                        )
+                        .build();
+            }
+
             return issueTokens(user, context.getTenantId());
 
         } finally {
             TenantContextHolder.clear();
         }
+    }
+
+
+    /**
+     * Login-challenge step 1: resolves the pending two-factor token, then —
+     * for the EMAIL channel — generates a code and emails it. Same
+     * no-single-transaction constraint as login.
+     */
+    @Override
+    public void requestTwoFactorCode(TenantTwoFactorRequestBody request) {
+
+        TenantContext context = resolveChallengeContext(request);
+
+        try {
+            TenantUser user = findChallengedUser(request);
+
+            if (user.getTwoFactorMethod() != TwoFactorMethod.EMAIL) {
+                // GOOGLE_AUTHENTICATOR needs no server round-trip — the
+                // client prompts for the app code directly.
+                return;
+            }
+
+            String code = twoFactorCodeService.createForUser(user);
+
+            emailService.sendEmail(
+                    user.getEmail(),
+                    "Your verification code",
+                    "Your two-factor verification code is: " + code
+                            + "\n\nIt expires in 10 minutes. If you did not request it, ignore this email."
+            );
+        } finally {
+            TenantContextHolder.clear();
+        }
+    }
+
+
+    /**
+     * Login-challenge step 2: validates the pending token and the code for
+     * the user's enrolled channel, then issues the normal token pair.
+     */
+    @Override
+    public TenantLoginResponse verifyTwoFactor(TenantTwoFactorVerifyRequest request) {
+
+        TenantContext context = resolveChallengeContext(request);
+
+        try {
+            TenantUser user = findChallengedUser(request);
+
+            if (!user.isTwoFactorEnabled() || user.getTwoFactorMethod() == null) {
+                throw new UnauthorizedException(
+                        "Two-factor authentication is not enabled for this account",
+                        INVALID_CREDENTIALS
+                );
+            }
+
+            boolean valid = switch (user.getTwoFactorMethod()) {
+                case EMAIL -> {
+                    // Throws UnauthorizedException on any failure.
+                    twoFactorCodeService.verify(user, request.getCode());
+                    yield true;
+                }
+                case GOOGLE_AUTHENTICATOR ->
+                        totpService.verify(user.getTotpSecret(), request.getCode());
+            };
+
+            if (!valid) {
+                throw new UnauthorizedException(
+                        "Invalid verification code",
+                        "AUTH_INVALID_TWO_FACTOR_CODE"
+                );
+            }
+
+            return issueTokens(user, context.getTenantId());
+        } finally {
+            TenantContextHolder.clear();
+        }
+    }
+
+
+    /**
+     * Shared routing for the unauthenticated challenge endpoints: slug →
+     * tenant context, held for the duration of the caller's try block.
+     * Rejects requests missing either field before any lookup runs.
+     */
+    private TenantContext resolveChallengeContext(
+            TenantTwoFactorRequestBody request
+    ) {
+
+        if (request.getTenantSlug() == null || request.getTenantSlug().isBlank()
+                || request.getTwoFactorToken() == null || request.getTwoFactorToken().isBlank()) {
+            throw new UnauthorizedException(
+                    "Tenant slug and two-factor token are required",
+                    INVALID_CREDENTIALS
+            );
+        }
+
+        TenantContext context =
+                tenantLookupService.resolveActiveTenantBySlug(
+                        request.getTenantSlug()
+                );
+
+        TenantContextHolder.setContext(context);
+
+        return context;
+    }
+
+
+    /**
+     * Extracts the user id from the pending two-factor token and loads the
+     * user with their role — the same eager fetch login needs, since
+     * {@code issueTokens} maps outside a transaction.
+     */
+    private TenantUser findChallengedUser(TenantTwoFactorRequestBody request) {
+
+        UUID userId;
+
+        try {
+            userId = UUID.fromString(
+                    jwtService.extractTwoFactorClaims(
+                            request.getTwoFactorToken()
+                    ).getSubject()
+            );
+        } catch (Exception e) {
+            throw new UnauthorizedException(
+                    "Invalid two-factor token",
+                    INVALID_CREDENTIALS
+            );
+        }
+
+        return tenantUserService.findByIdWithRole(userId)
+                .orElseThrow(() ->
+                        new UnauthorizedException(
+                                "Invalid two-factor token",
+                                INVALID_CREDENTIALS
+                        )
+                );
     }
 
 

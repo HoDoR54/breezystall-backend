@@ -36,6 +36,7 @@ public class JwtService {
     private static final String TOKEN_PURPOSE_CLAIM = "purpose";
     private static final String PURPOSE_ACCESS = "access";
     private static final String PURPOSE_REFRESH = "refresh";
+    private static final String PURPOSE_TWO_FACTOR = "two_factor";
 
 
     private final JwtProperties jwtProperties;
@@ -137,6 +138,70 @@ public class JwtService {
                 )
                 .signWith(signingKey)
                 .compact();
+    }
+
+
+    /**
+     * Short-lived token issued after a successful password check when the
+     * account requires a second factor. Carries only the user and tenant ids —
+     * no permissions — so it cannot be replayed as an access token.
+     */
+    public String generateTwoFactorToken(
+            UUID userId,
+            UUID tenantId
+    ) {
+
+        Instant now = Instant.now();
+
+        return Jwts.builder()
+                .subject(userId.toString())
+                .id(UUID.randomUUID().toString())
+                .issuer(jwtProperties.getIssuer())
+                .issuedAt(Date.from(now))
+                .expiration(
+                        Date.from(
+                                now.plus(
+                                        jwtProperties
+                                                .getTwoFactorTokenExpiration()
+                                )
+                        )
+                )
+                .claim(
+                        TOKEN_PURPOSE_CLAIM,
+                        PURPOSE_TWO_FACTOR
+                )
+                .claim(
+                        CLAIM_TENANT_ID,
+                        tenantId != null
+                                ? tenantId.toString()
+                                : null
+                )
+                .signWith(signingKey)
+                .compact();
+    }
+
+
+    public Claims extractTwoFactorClaims(
+            String token
+    ) {
+
+        Claims claims = extractClaims(token);
+
+
+        if (!PURPOSE_TWO_FACTOR.equals(
+                claims.get(
+                        TOKEN_PURPOSE_CLAIM,
+                        String.class
+                )
+        )) {
+
+            throw new JwtAuthenticationException(
+                    "Token is not a two-factor token"
+            );
+        }
+
+
+        return claims;
     }
 
 

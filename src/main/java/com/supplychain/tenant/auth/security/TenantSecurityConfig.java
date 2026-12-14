@@ -33,7 +33,12 @@ public class TenantSecurityConfig {
     private static final String[] TENANT_PUBLIC_ENDPOINTS = {
             "/api/v1/tenant/auth/login",
             "/api/v1/tenant/auth/refresh",
-            "/api/v1/tenant/auth/logout"
+            "/api/v1/tenant/auth/logout",
+            // Dual-mode: permitAll so the unauthenticated login challenge works;
+            // the JWT filter still populates the principal when an access token
+            // is present, which is how the authenticated enrollment path runs.
+            "/api/v1/tenant/auth/two-factor/request",
+            "/api/v1/tenant/auth/two-factor/verify"
     };
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;

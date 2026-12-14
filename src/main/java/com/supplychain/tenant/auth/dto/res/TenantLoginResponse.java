@@ -11,6 +11,15 @@ public record TenantLoginResponse(
 
         Long expiresIn,
 
-        TenantAuthenticatedUserResponse user
+        TenantAuthenticatedUserResponse user,
+
+        /**
+         * True when the password was correct but a second factor is required —
+         * {@code accessToken}/{@code refreshToken} are then null and the client
+         * must exchange {@code twoFactorToken} at {@code /two-factor/verify}.
+         */
+        Boolean requiresTwoFactor,
+
+        String twoFactorToken
 
 ) {}

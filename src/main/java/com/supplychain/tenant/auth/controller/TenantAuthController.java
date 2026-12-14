@@ -4,13 +4,20 @@ import com.supplychain.common.infrastructure.security.authentication.UserPrincip
 import com.supplychain.common.shared.web.ApiPath;
 import com.supplychain.tenant.auth.dto.req.TenantLoginRequest;
 import com.supplychain.tenant.auth.dto.req.TenantTokenRequest;
+import com.supplychain.tenant.auth.dto.req.TenantTwoFactorDisableRequest;
+import com.supplychain.tenant.auth.dto.req.TenantTwoFactorRequestBody;
+import com.supplychain.tenant.auth.dto.req.TenantTwoFactorSetupRequest;
+import com.supplychain.tenant.auth.dto.req.TenantTwoFactorVerifyRequest;
 import com.supplychain.tenant.auth.dto.res.TenantAuthenticatedUserResponse;
 import com.supplychain.tenant.auth.dto.res.TenantLoginResponse;
+import com.supplychain.tenant.auth.dto.res.TenantTwoFactorSetupResponse;
 import com.supplychain.tenant.auth.service.TenantAuthService;
+import com.supplychain.tenant.auth.service.TenantTwoFactorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class TenantAuthController {
 
     private final TenantAuthService tenantAuthService;
+    private final TenantTwoFactorService tenantTwoFactorService;
 
 
     @Operation(
@@ -79,5 +87,84 @@ public class TenantAuthController {
     ) {
 
         return tenantAuthService.me(principal);
+    }
+
+
+    @Operation(
+            summary = "two-factor setup",
+            description = "starts enrollment for the given channel. "
+                    + "GOOGLE_AUTHENTICATOR returns the secret and otpauth URI; "
+                    + "EMAIL returns no content."
+    )
+    @PostMapping("/two-factor/setup")
+    public ResponseEntity<TenantTwoFactorSetupResponse> twoFactorSetup(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody TenantTwoFactorSetupRequest request
+    ) {
+
+        TenantTwoFactorSetupResponse response =
+                tenantTwoFactorService.setup(principal, request);
+
+        return response == null
+                ? ResponseEntity.noContent().build()
+                : ResponseEntity.ok(response);
+    }
+
+
+    @Operation(
+            summary = "two-factor request code",
+            description = "emails a verification code. Authenticated calls enroll; "
+                    + "unauthenticated calls carry the slug and pending token from login."
+    )
+    @PostMapping("/two-factor/request")
+    public void twoFactorRequest(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestBody(required = false) TenantTwoFactorRequestBody request
+    ) {
+
+        if (principal != null) {
+            tenantTwoFactorService.requestCode(principal);
+            return;
+        }
+
+        tenantAuthService.requestTwoFactorCode(
+                request == null ? new TenantTwoFactorRequestBody() : request
+        );
+    }
+
+
+    @Operation(
+            summary = "two-factor verify",
+            description = "confirms a pending enrollment, or completes the "
+                    + "unauthenticated login challenge and returns a token pair."
+    )
+    @PostMapping("/two-factor/verify")
+    public ResponseEntity<?> twoFactorVerify(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody TenantTwoFactorVerifyRequest request
+    ) {
+
+        if (principal != null) {
+            tenantTwoFactorService.verify(principal, request);
+            return ResponseEntity.noContent().build();
+        }
+
+        return ResponseEntity.ok(
+                tenantAuthService.verifyTwoFactor(request)
+        );
+    }
+
+
+    @Operation(
+            summary = "two-factor disable",
+            description = "removes the second factor after password re-confirmation."
+    )
+    @PostMapping("/two-factor/disable")
+    public void twoFactorDisable(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody TenantTwoFactorDisableRequest request
+    ) {
+
+        tenantTwoFactorService.disable(principal, request);
     }
 }

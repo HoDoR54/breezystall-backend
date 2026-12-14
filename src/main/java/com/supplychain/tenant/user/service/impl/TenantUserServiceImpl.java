@@ -164,6 +164,13 @@ public class TenantUserServiceImpl implements TenantUserService {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<TenantUser> findByIdWithRole(UUID userId) {
+        return tenantUserRepository.findByIdWithRole(userId);
+    }
+
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<TenantUser> findByEmail(String email) {
 
         return tenantUserRepository.findByEmail(email);

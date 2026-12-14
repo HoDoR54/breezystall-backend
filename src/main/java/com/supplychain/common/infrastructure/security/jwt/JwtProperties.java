@@ -21,4 +21,11 @@ public class JwtProperties {
     private Duration accessTokenExpiration = Duration.ofMinutes(15);
 
     private Duration refreshTokenExpiration = Duration.ofDays(7);
+
+    /**
+     * Lifetime of the short-lived token handed out after a correct password
+     * when the account has two-factor enabled. It only authorizes the
+     * {@code /two-factor/request|verify} exchange, never a normal endpoint.
+     */
+    private Duration twoFactorTokenExpiration = Duration.ofMinutes(5);
 }
