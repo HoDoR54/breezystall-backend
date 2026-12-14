@@ -31,7 +31,9 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class TenantSecurityConfig {
 
     private static final String[] TENANT_PUBLIC_ENDPOINTS = {
-            "/api/v1/tenant/auth/login"
+            "/api/v1/tenant/auth/login",
+            "/api/v1/tenant/auth/refresh",
+            "/api/v1/tenant/auth/logout"
     };
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;

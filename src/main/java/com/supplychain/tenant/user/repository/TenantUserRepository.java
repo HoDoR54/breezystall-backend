@@ -1,5 +1,6 @@
 package com.supplychain.tenant.user.repository;
 
+import com.supplychain.tenant.rbac.entity.TenantRole;
 import com.supplychain.tenant.user.entity.TenantUser;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -32,4 +33,9 @@ public interface TenantUserRepository extends JpaRepository<TenantUser, UUID> {
             )
             """, nativeQuery = true)
     boolean existsByEmailIncludingDeleted(@Param("email") String email);
+
+    /**
+     * Respects {@code @SQLRestriction}: only live users block role deletion.
+     */
+    boolean existsByRole(TenantRole role);
 }

@@ -47,4 +47,8 @@ public class TenantRole extends BaseEntity {
     @Builder.Default
     @Column(name = "deleted_at")
     private Instant deletedAt = null;
+
+    public void softDelete() {
+        this.deletedAt = Instant.now();
+    }
 }

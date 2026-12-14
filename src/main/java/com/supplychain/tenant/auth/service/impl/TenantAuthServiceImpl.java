@@ -8,11 +8,14 @@ import com.supplychain.common.infrastructure.tenant.TenantLookupService;
 import com.supplychain.common.shared.exception.ResourceNotFoundException;
 import com.supplychain.common.shared.exception.UnauthorizedException;
 import com.supplychain.tenant.auth.dto.req.TenantLoginRequest;
+import com.supplychain.tenant.auth.dto.req.TenantTokenRequest;
 import com.supplychain.tenant.auth.dto.res.TenantAuthenticatedUserResponse;
 import com.supplychain.tenant.auth.dto.res.TenantLoginResponse;
+import com.supplychain.tenant.auth.entity.TenantRefreshToken;
 import com.supplychain.tenant.auth.mapper.TenantAuthMapper;
 import com.supplychain.tenant.auth.security.TenantUserPrincipalMapper;
 import com.supplychain.tenant.auth.service.TenantAuthService;
+import com.supplychain.tenant.auth.service.TenantRefreshTokenService;
 import com.supplychain.tenant.rbac.service.TenantRolePermissionService;
 import com.supplychain.tenant.user.entity.TenantUser;
 import com.supplychain.tenant.user.service.TenantUserService;
@@ -45,6 +48,7 @@ public class TenantAuthServiceImpl implements TenantAuthService {
     private final TenantUserService tenantUserService;
     private final TenantRolePermissionService rolePermissionService;
     private final TenantLookupService tenantLookupService;
+    private final TenantRefreshTokenService refreshTokenService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final TenantUserPrincipalMapper tenantUserPrincipalMapper;
@@ -91,6 +95,58 @@ public class TenantAuthServiceImpl implements TenantAuthService {
 
             return issueTokens(user, context.getTenantId());
 
+        } finally {
+            TenantContextHolder.clear();
+        }
+    }
+
+
+    /**
+     * Exchanges a stored refresh token for a new token pair. Like login, this
+     * cannot be one transaction: the tenant context only exists after the
+     * slug lookup, so each repository call resolves its own transaction
+     * against the tenant pool.
+     */
+    @Override
+    public TenantLoginResponse refresh(TenantTokenRequest request) {
+
+        TenantContext context =
+                tenantLookupService.resolveActiveTenantBySlug(
+                        request.getTenantSlug()
+                );
+
+        TenantContextHolder.setContext(context);
+
+        try {
+            TenantRefreshToken stored =
+                    refreshTokenService.verify(request.getRefreshToken());
+
+            TenantUser user = stored.getUser();
+
+            refreshTokenService.revoke(stored);
+
+            return issueTokens(user, context.getTenantId());
+
+        } finally {
+            TenantContextHolder.clear();
+        }
+    }
+
+
+    @Override
+    public void logout(TenantTokenRequest request) {
+
+        TenantContext context =
+                tenantLookupService.resolveActiveTenantBySlug(
+                        request.getTenantSlug()
+                );
+
+        TenantContextHolder.setContext(context);
+
+        try {
+            refreshTokenService.revoke(
+                    refreshTokenService.verify(request.getRefreshToken())
+            );
         } finally {
             TenantContextHolder.clear();
         }
@@ -153,9 +209,23 @@ public class TenantAuthServiceImpl implements TenantAuthService {
                         permissions
                 );
 
+        String accessToken =
+                jwtService.generateAccessToken(principal);
+
+        String refreshToken =
+                jwtService.generateRefreshToken(principal);
+
+        // Persisted (hashed) in the tenant database so /refresh and /logout
+        // can verify it later — previously the returned token was unusable.
+        refreshTokenService.save(
+                user,
+                refreshToken,
+                jwtService.getRefreshTokenExpirationSeconds()
+        );
+
         return TenantLoginResponse.builder()
-                .accessToken(jwtService.generateAccessToken(principal))
-                .refreshToken(jwtService.generateRefreshToken(principal))
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
                 .expiresIn(jwtService.getAccessTokenExpirationSeconds())
                 .user(
                         tenantAuthMapper.toAuthenticatedUser(

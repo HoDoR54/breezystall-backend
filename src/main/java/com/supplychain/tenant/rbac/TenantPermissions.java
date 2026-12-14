@@ -15,6 +15,8 @@ public final class TenantPermissions {
 
     private static final String TENANT_USER = "tenant_user";
 
+    private static final String TENANT_ROLE = "tenant_role";
+
     public static final String TENANT_USER_CREATE =
             TENANT_USER + ":create";
 
@@ -26,4 +28,16 @@ public final class TenantPermissions {
 
     public static final String TENANT_USER_DELETE =
             TENANT_USER + ":delete";
+
+    public static final String TENANT_ROLE_CREATE =
+            TENANT_ROLE + ":create";
+
+    public static final String TENANT_ROLE_READ =
+            TENANT_ROLE + ":read";
+
+    public static final String TENANT_ROLE_UPDATE =
+            TENANT_ROLE + ":update";
+
+    public static final String TENANT_ROLE_DELETE =
+            TENANT_ROLE + ":delete";
 }

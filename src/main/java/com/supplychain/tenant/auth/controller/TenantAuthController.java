@@ -3,6 +3,7 @@ package com.supplychain.tenant.auth.controller;
 import com.supplychain.common.infrastructure.security.authentication.UserPrincipal;
 import com.supplychain.common.shared.web.ApiPath;
 import com.supplychain.tenant.auth.dto.req.TenantLoginRequest;
+import com.supplychain.tenant.auth.dto.req.TenantTokenRequest;
 import com.supplychain.tenant.auth.dto.res.TenantAuthenticatedUserResponse;
 import com.supplychain.tenant.auth.dto.res.TenantLoginResponse;
 import com.supplychain.tenant.auth.service.TenantAuthService;
@@ -39,6 +40,32 @@ public class TenantAuthController {
     ) {
 
         return tenantAuthService.login(request);
+    }
+
+
+    @Operation(
+            summary = "refresh tenant token",
+            description = "exchanges a stored refresh token for a new access/refresh token pair."
+    )
+    @PostMapping("/refresh")
+    public TenantLoginResponse refresh(
+            @Valid @RequestBody TenantTokenRequest request
+    ) {
+
+        return tenantAuthService.refresh(request);
+    }
+
+
+    @Operation(
+            summary = "tenant logout",
+            description = "revokes the given refresh token in the tenant database."
+    )
+    @PostMapping("/logout")
+    public void logout(
+            @Valid @RequestBody TenantTokenRequest request
+    ) {
+
+        tenantAuthService.logout(request);
     }
 
 

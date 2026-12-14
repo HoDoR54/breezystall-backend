@@ -31,10 +31,10 @@ Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant supply chain o
 
 ## Security
 
-- Three `SecurityFilterChain`s: `@Order(1)` public chain (`/v3/api-docs/**`, `/swagger-ui/**`, `/swagger-ui.html`, `/health` — permitAll); `@Order(2)` platform chain matching `/api/v1/platform/**` (stateless, JWT, permitAll on `/api/v1/platform/auth/**`); `@Order(3)` tenant chain matching `/api/v1/tenant/**` (stateless, JWT only, permitAll on `/api/v1/tenant/auth/login`).
+- Three `SecurityFilterChain`s: `@Order(1)` public chain (`/v3/api-docs/**`, `/swagger-ui/**`, `/swagger-ui.html`, `/health` — permitAll); `@Order(2)` platform chain matching `/api/v1/platform/**` (stateless, JWT, permitAll on `/api/v1/platform/auth/**`); `@Order(3)` tenant chain matching `/api/v1/tenant/**` (stateless, JWT only, permitAll on `/api/v1/tenant/auth/login|refresh|logout`).
 - Authorization is a custom `@RequirePermission("resource:action")` annotation (method + type), enforced by an interceptor in `MethodSecurityConfig`. Authorities are **permission strings**, not `ROLE_*`. No `@PreAuthorize`.
 - Permission strings are split by scope: `PlatformPermissions` (`platform_role:read`, `tenant:read`, …) are backed by `platform_permissions` rows in the master DB; `TenantPermissions` (`tenant_user:read`, …) are backed by `tenant_permissions` rows inside each tenant DB.
-- JWT via jjwt: access token carries `purpose=access`, `email`, `roleId`, `tenantId`, `type`, `enabled`, `permissions`; refresh tokens are stored **SHA-256 hashed** (`PlatformRefreshToken.tokenHash`) and cleaned up daily at 03:00 by `RefreshTokenCleanupJob`. Tenant login reuses the same `JwtService` but does **not** persist a refresh token — there is no `tenant_refresh_tokens` table, so the returned refresh token is unusable.
+- JWT via jjwt: access token carries `purpose=access`, `email`, `roleId`, `tenantId`, `type`, `enabled`, `permissions`; refresh tokens are stored **SHA-256 hashed** and carry a `jti` (without it, same-second logins collide on the unique `token_hash` index). Platform tokens live in `platform_refresh_tokens` (cleaned daily 03:00 by `RefreshTokenCleanupJob`); tenant tokens live in `tenant_refresh_tokens` inside each tenant DB — login/refresh/logout take a `tenantSlug` so the service can set `TenantContextHolder` manually (same pattern as login, no single transaction), and `TenantRefreshTokenCleanupJob` iterates all tenants nightly at 03:30.
 - Super admin bootstrap: `PlatformUserBootstrap` runs every startup; **email is hardcoded (`hponetaukyou@gmail.com`), `SUPER_ADMIN_EMAIL` env var is not read** — only `SUPER_ADMIN_PASSWORD` is used. RBAC bootstrap (`PlatformRoleBootstrap`, `PlatformPermissionBootstrap`, `PlatformRolePermissionBootstrap`) seeds roles/permissions from `PlatformPermissionDefinitions`.
 
 ## Web conventions
@@ -65,9 +65,8 @@ Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant supply chain o
 
 - `TenantDataSourceProvider.evict()` is dead code — suspending a tenant does not close its pool.
 - `.env.example` lists `SUPER_ADMIN_EMAIL` but it is unused (see Security above).
-- Test suite is young: `JwtServiceTest` (unit) plus `TenantLifecycleIT` and `TenantUserSoftDeleteIT` (Testcontainers ITs covering provisioning, tenant login routing, suspend/unsuspend, security chains, soft-delete 409/404). Coverage of platform auth/RBAC/audit endpoints and remaining tenant flows is still missing — see the `write-tests` skill for what each new change requires.
+- Test suite is young: unit tests for JWT/refresh-token/role services plus ITs covering tenant lifecycle, soft-delete, refresh rotation/logout, and role CRUD (`TenantLifecycleIT`, `TenantUserSoftDeleteIT`, `TenantAuthRefreshIT`, `TenantRoleIT`). Coverage of platform auth/RBAC/audit endpoints is still missing — see the `write-tests` skill for what each new change requires.
 - Tenant provisioning runs inside `TenantServiceImpl.create`'s master transaction. A rollback after the tenant row is saved leaves an orphaned tenant database behind.
 - The root user's temporary password is returned once, in `rootUser.temporaryPassword` of the tenant creation response (`TenantCreatedResponse`); it is not stored anywhere in clear text.
-- The tenant refresh token returned by `/api/v1/tenant/auth/login` is unusable (no `tenant_refresh_tokens` table).
-- Only the `tenant_user:*` permissions exist inside tenant databases; roles other than `ROOT` can only be created directly in SQL.
-- `POST /api/v1/tenant/users` cannot create the very first non-root role — role management endpoints do not exist yet.
+- Tenant DBs migrated before V2 lack `tenant_refresh_tokens` and the `tenant_role:*` permissions — `TenantMigrationRunner` only runs at provisioning, so existing tenant databases need a manual re-migration path (none exists yet).
+- `TenantRefreshToken` has no soft delete (mirrors the platform entity; rows are revoked or removed by the cleanup job).
