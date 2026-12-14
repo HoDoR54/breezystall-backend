@@ -34,6 +34,8 @@ public class TenantSecurityConfig {
             "/api/v1/tenant/auth/login",
             "/api/v1/tenant/auth/refresh",
             "/api/v1/tenant/auth/logout",
+            "/api/v1/tenant/auth/forgot-password",
+            "/api/v1/tenant/auth/reset-password",
             // Dual-mode: permitAll so the unauthenticated login challenge works;
             // the JWT filter still populates the principal when an access token
             // is present, which is how the authenticated enrollment path runs.

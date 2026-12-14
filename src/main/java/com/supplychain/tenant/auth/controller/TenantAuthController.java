@@ -2,7 +2,9 @@ package com.supplychain.tenant.auth.controller;
 
 import com.supplychain.common.infrastructure.security.authentication.UserPrincipal;
 import com.supplychain.common.shared.web.ApiPath;
+import com.supplychain.tenant.auth.dto.req.TenantForgotPasswordRequest;
 import com.supplychain.tenant.auth.dto.req.TenantLoginRequest;
+import com.supplychain.tenant.auth.dto.req.TenantResetPasswordRequest;
 import com.supplychain.tenant.auth.dto.req.TenantTokenRequest;
 import com.supplychain.tenant.auth.dto.req.TenantTwoFactorDisableRequest;
 import com.supplychain.tenant.auth.dto.req.TenantTwoFactorRequestBody;
@@ -74,6 +76,34 @@ public class TenantAuthController {
     ) {
 
         tenantAuthService.logout(request);
+    }
+
+
+    @Operation(
+            summary = "forgot password",
+            description = "emails a password reset token/link. Always returns "
+                    + "success — unknown or disabled accounts get the same response."
+    )
+    @PostMapping("/forgot-password")
+    public void forgotPassword(
+            @Valid @RequestBody TenantForgotPasswordRequest request
+    ) {
+
+        tenantAuthService.forgotPassword(request);
+    }
+
+
+    @Operation(
+            summary = "reset password",
+            description = "redeems a reset token: sets the new password and "
+                    + "revokes all refresh tokens for the account."
+    )
+    @PostMapping("/reset-password")
+    public void resetPassword(
+            @Valid @RequestBody TenantResetPasswordRequest request
+    ) {
+
+        tenantAuthService.resetPassword(request);
     }
 
 

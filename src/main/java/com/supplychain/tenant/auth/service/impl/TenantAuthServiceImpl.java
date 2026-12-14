@@ -10,7 +10,9 @@ import com.supplychain.common.infrastructure.tenant.TenantLookupService;
 import com.supplychain.common.shared.exception.BusinessException;
 import com.supplychain.common.shared.exception.ResourceNotFoundException;
 import com.supplychain.common.shared.exception.UnauthorizedException;
+import com.supplychain.tenant.auth.dto.req.TenantForgotPasswordRequest;
 import com.supplychain.tenant.auth.dto.req.TenantLoginRequest;
+import com.supplychain.tenant.auth.dto.req.TenantResetPasswordRequest;
 import com.supplychain.tenant.auth.dto.req.TenantTokenRequest;
 import com.supplychain.tenant.auth.dto.req.TenantTwoFactorRequestBody;
 import com.supplychain.tenant.auth.dto.req.TenantTwoFactorVerifyRequest;
@@ -20,6 +22,7 @@ import com.supplychain.tenant.auth.entity.TenantRefreshToken;
 import com.supplychain.tenant.auth.mapper.TenantAuthMapper;
 import com.supplychain.tenant.auth.security.TenantUserPrincipalMapper;
 import com.supplychain.tenant.auth.service.TenantAuthService;
+import com.supplychain.tenant.auth.service.TenantPasswordResetService;
 import com.supplychain.tenant.auth.service.TenantRefreshTokenService;
 import com.supplychain.tenant.auth.service.TenantTwoFactorCodeService;
 import com.supplychain.tenant.rbac.service.TenantRolePermissionService;
@@ -27,6 +30,7 @@ import com.supplychain.tenant.user.entity.TenantUser;
 import com.supplychain.tenant.user.enums.TwoFactorMethod;
 import com.supplychain.tenant.user.service.TenantUserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,6 +67,14 @@ public class TenantAuthServiceImpl implements TenantAuthService {
     private final TenantTwoFactorCodeService twoFactorCodeService;
     private final TotpService totpService;
     private final EmailService emailService;
+    private final TenantPasswordResetService passwordResetService;
+
+    /**
+     * Public web-app URL used to build the reset link in emails. Empty in
+     * dev — the email then carries the raw token instead of a link.
+     */
+    @Value("${APP_FRONTEND_URL:}")
+    private String frontendUrl;
 
 
     @Override
@@ -258,6 +270,72 @@ public class TenantAuthServiceImpl implements TenantAuthService {
                                 INVALID_CREDENTIALS
                         )
                 );
+    }
+
+
+    /**
+     * Emails a reset token when the account exists and is enabled; silently
+     * does nothing otherwise so the endpoint cannot enumerate users. Same
+     * no-single-transaction constraint as login.
+     */
+    @Override
+    public void forgotPassword(TenantForgotPasswordRequest request) {
+
+        TenantContext context =
+                tenantLookupService.resolveActiveTenantBySlug(
+                        request.getTenantSlug()
+                );
+
+        TenantContextHolder.setContext(context);
+
+        try {
+            tenantUserService.findByEmail(request.getEmail())
+                    .filter(TenantUser::isEnabled)
+                    .ifPresent(user -> {
+                        String token = passwordResetService.createForUser(user);
+
+                        String body = frontendUrl == null || frontendUrl.isBlank()
+                                ? "Your password reset token is: " + token
+                                        + "\n\nIt expires in 30 minutes. If you did not request it, ignore this email."
+                                : "Reset your password: " + frontendUrl
+                                        + "/reset-password?token=" + token
+                                        + "\n\nThe link expires in 30 minutes. If you did not request it, ignore this email.";
+
+                        emailService.sendEmail(
+                                user.getEmail(),
+                                "Password reset",
+                                body
+                        );
+                    });
+        } finally {
+            TenantContextHolder.clear();
+        }
+    }
+
+
+    /**
+     * Redeems a reset token inside the tenant database. The heavy lifting —
+     * password update, token consumption, refresh-token revocation — is one
+     * transaction in {@link TenantPasswordResetService#resetPassword}.
+     */
+    @Override
+    public void resetPassword(TenantResetPasswordRequest request) {
+
+        TenantContext context =
+                tenantLookupService.resolveActiveTenantBySlug(
+                        request.getTenantSlug()
+                );
+
+        TenantContextHolder.setContext(context);
+
+        try {
+            passwordResetService.resetPassword(
+                    request.getToken(),
+                    request.getNewPassword()
+            );
+        } finally {
+            TenantContextHolder.clear();
+        }
     }
 
 

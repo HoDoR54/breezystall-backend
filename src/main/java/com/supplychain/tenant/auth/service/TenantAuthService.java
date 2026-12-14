@@ -1,7 +1,9 @@
 package com.supplychain.tenant.auth.service;
 
 import com.supplychain.common.infrastructure.security.authentication.UserPrincipal;
+import com.supplychain.tenant.auth.dto.req.TenantForgotPasswordRequest;
 import com.supplychain.tenant.auth.dto.req.TenantLoginRequest;
+import com.supplychain.tenant.auth.dto.req.TenantResetPasswordRequest;
 import com.supplychain.tenant.auth.dto.req.TenantTokenRequest;
 import com.supplychain.tenant.auth.dto.req.TenantTwoFactorRequestBody;
 import com.supplychain.tenant.auth.dto.req.TenantTwoFactorVerifyRequest;
@@ -24,6 +26,16 @@ public interface TenantAuthService {
      * then issues the normal token pair.
      */
     TenantLoginResponse verifyTwoFactor(TenantTwoFactorVerifyRequest request);
+
+    /**
+     * Emails a password reset link/token. Always succeeds silently — unknown
+     * or disabled users get the same response so the endpoint cannot be used
+     * to enumerate accounts.
+     */
+    void forgotPassword(TenantForgotPasswordRequest request);
+
+    /** Redeems a reset token: sets the new password and revokes refresh tokens. */
+    void resetPassword(TenantResetPasswordRequest request);
 
     TenantLoginResponse refresh(TenantTokenRequest request);
 

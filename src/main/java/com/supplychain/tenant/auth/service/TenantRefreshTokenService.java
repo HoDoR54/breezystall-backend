@@ -92,6 +92,14 @@ public class TenantRefreshTokenService {
     }
 
 
+    /** Revokes every stored refresh token for a user (e.g. after password reset). */
+    @Transactional
+    public void deleteAllForUser(java.util.UUID userId) {
+
+        repository.deleteAllByUserId(userId);
+    }
+
+
     @Transactional
     public void cleanup() {
 
