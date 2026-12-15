@@ -1,0 +1,62 @@
+package com.scm.platform.rbac;
+
+public final class PlatformPermissions {
+
+    private PlatformPermissions() {}
+
+    private static final String ROLE = "platform_role";
+    private static final String PERMISSION = "platform_permission";
+    private static final String AUDIT = "platform_audit";
+    private static final String TENANT = "tenant";
+    private static final String SETTING = "platform_setting";
+
+
+    public static final String ROLE_CREATE =
+            ROLE + ":create";
+
+    public static final String ROLE_READ =
+            ROLE + ":read";
+
+    public static final String ROLE_UPDATE =
+            ROLE + ":update";
+
+    public static final String ROLE_DELETE =
+            ROLE + ":delete";
+
+    public static final String ROLE_MANAGE_PERMISSIONS =
+            ROLE + ":manage_permissions";
+
+
+    public static final String PERMISSION_READ =
+            PERMISSION + ":read";
+
+
+    public static final String AUDIT_READ =
+            AUDIT + ":read";
+
+
+    public static final String TENANT_CREATE =
+            TENANT + ":create";
+
+    public static final String TENANT_READ =
+            TENANT + ":read";
+
+    public static final String TENANT_UPDATE =
+            TENANT + ":update";
+
+    public static final String TENANT_SUSPEND =
+            TENANT + ":suspend";
+
+    public static final String TENANT_MIGRATE =
+            TENANT + ":migrate";
+
+
+    public static final String SETTING_READ =
+            SETTING + ":read";
+
+    public static final String SETTING_UPDATE =
+            SETTING + ":update";
+
+    public static final String SETTING_DELETE =
+            SETTING + ":delete";
+}

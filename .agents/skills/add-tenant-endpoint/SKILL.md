@@ -10,7 +10,7 @@ description: Add a new REST resource under /api/v1/tenant/... following the mult
 - User management: `tenant/user/` (`TenantUserController`, `TenantUserServiceImpl`, `TenantUserRepository`, etc.)
 - RBAC: `tenant/rbac/` (`TenantRole`, `TenantPermission`, etc.)
 
-Feature package layout (under `src/main/java/com/supplychain/tenant/<feature>/`):
+Feature package layout (under `src/main/java/com/scm/tenant/<feature>/`):
 `controller/`, `service/`, `repository/`, `mapper/`, `dto/`, `entity/`
 
 ## 2. Multi-tenancy & Security

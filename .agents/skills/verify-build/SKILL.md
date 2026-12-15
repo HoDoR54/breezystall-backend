@@ -19,7 +19,7 @@ Fast, catches MapStruct and Lombok issues.
 
 - `unmappedTargetPolicy = ReportingPolicy.ERROR` (set in `MapperConfiguration`, `common/infrastructure/config/`) means any unmapped target field fails compilation with `unmapped target property` errors listing the field names. Fix by mapping them or `@Mapping(target = "...", ignore = true)`.
 - Lombok/MapStruct interaction: processor order in `pom.xml` (Lombok → `lombok-mapstruct-binding` → MapStruct) makes Lombok-generated getters visible to MapStruct. If a builder/getter seems missing, suspect stale build: `./mvnw clean compile`.
-- When behavior is unclear, read the generated impl: `target/generated-sources/annotations/com/supplychain/.../<Name>MapperImpl.java`.
+- When behavior is unclear, read the generated impl: `target/generated-sources/annotations/com/scm/.../<Name>MapperImpl.java`.
 
 ## 3. Startup validation (when schema or datasource code changed)
 

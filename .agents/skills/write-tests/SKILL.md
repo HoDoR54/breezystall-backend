@@ -16,7 +16,7 @@ description: Testing conventions for this repo — JUnit 5 + Mockito + AssertJ +
 Mirror `src/main/java` under `src/test/java`:
 
 ```
-src/test/java/com/supplychain/
+src/test/java/com/scm/
   common/infrastructure/security/jwt/JwtServiceTest.java
   platform/tenant/service/impl/TenantServiceImplTest.java
   platform/tenant/TenantLifecycleIT.java        # *IT = integration test
@@ -24,7 +24,7 @@ src/test/java/com/supplychain/
 ```
 
 - `*Test` — plain unit tests (no Spring context).
-- `*IT` — `@SpringBootTest` integration tests extending `AbstractPostgresIT` (`src/test/java/com/supplychain/`). Surefire is configured to include `*IT`, so `make test` / `./mvnw test` runs everything — there is no separate failsafe phase.
+- `*IT` — `@SpringBootTest` integration tests extending `AbstractPostgresIT` (`src/test/java/com/scm/`). Surefire is configured to include `*IT`, so `make test` / `./mvnw test` runs everything — there is no separate failsafe phase.
 
 ## Integration test base class
 

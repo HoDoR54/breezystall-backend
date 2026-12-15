@@ -7,8 +7,8 @@ description: Add a Flyway schema migration for the master (platform) database or
 
 ## 1. Master vs tenant ownership
 
-- Master/platform tables (anything under `com.supplychain.platform` or `common`): migrate in `src/main/resources/db/migration/master/` — this is auto-run by Flyway on master DB startup (configured in `application.yml`: `spring.flyway.locations: classpath:db/migration/master`).
-- Tenant tables (anything under `com.supplychain.tenant`): migrate in `src/main/resources/db/migration/tenant/` — applied per tenant database by `TenantMigrationRunner` (invoked during tenant provisioning or migration maintenance).
+- Master/platform tables (anything under `com.scm.platform` or `common`): migrate in `src/main/resources/db/migration/master/` — this is auto-run by Flyway on master DB startup (configured in `application.yml`: `spring.flyway.locations: classpath:db/migration/master`).
+- Tenant tables (anything under `com.scm.tenant`): migrate in `src/main/resources/db/migration/tenant/` — applied per tenant database by `TenantMigrationRunner` (invoked during tenant provisioning or migration maintenance).
 - Decision rule: entity/repository lives in `platform/**` → master migration. Anything needing a tenant JWT or living in tenant DB → tenant migration.
 
 ## 2. Determine the next version

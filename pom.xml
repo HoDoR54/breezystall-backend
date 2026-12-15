@@ -13,12 +13,12 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.supplychain</groupId>
-    <artifactId>supply-chain-ops-backend</artifactId>
+    <groupId>com.scm</groupId>
+    <artifactId>scm-backend</artifactId>
     <version>1.0.0</version>
 
-    <name>supply-chain-ops-backend</name>
-    <description>Supply Chain Operations Management Backend</description>
+    <name>scm-backend</name>
+    <description>SCM Backend</description>
 
     <properties>
         <java.version>21</java.version>
