@@ -116,6 +116,35 @@ public final class PlatformPermissionDefinitions {
             );
 
 
+    public static final PermissionDefinition PLATFORM_USER_READ =
+            new PermissionDefinition(
+                    "platform_user",
+                    "read",
+                    "Allows viewing platform users."
+            );
+
+    public static final PermissionDefinition PLATFORM_USER_UPDATE =
+            new PermissionDefinition(
+                    "platform_user",
+                    "update",
+                    "Allows updating platform users."
+            );
+
+    public static final PermissionDefinition PLATFORM_USER_SUSPEND =
+            new PermissionDefinition(
+                    "platform_user",
+                    "suspend",
+                    "Allows suspending platform users."
+            );
+
+    public static final PermissionDefinition PLATFORM_USER_DELETE =
+            new PermissionDefinition(
+                    "platform_user",
+                    "delete",
+                    "Allows deleting platform users."
+            );
+
+
     public static final List<PermissionDefinition> ALL = List.of(
             ROLE_CREATE,
             ROLE_READ,
@@ -135,6 +164,11 @@ public final class PlatformPermissionDefinitions {
 
             SETTING_READ,
             SETTING_UPDATE,
-            SETTING_DELETE
+            SETTING_DELETE,
+
+            PLATFORM_USER_READ,
+            PLATFORM_USER_UPDATE,
+            PLATFORM_USER_SUSPEND,
+            PLATFORM_USER_DELETE
     );
 }

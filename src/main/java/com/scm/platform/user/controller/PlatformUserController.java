@@ -1,0 +1,111 @@
+package com.scm.platform.user.controller;
+
+import com.scm.common.infrastructure.security.authorization.RequirePermission;
+import com.scm.common.shared.web.ApiPath;
+import com.scm.common.shared.web.pagination.PageRequestDto;
+import com.scm.common.shared.web.pagination.PageResponseDto;
+import com.scm.platform.rbac.PlatformPermissions;
+import com.scm.platform.user.dto.req.UpdatePlatformUserRequest;
+import com.scm.platform.user.dto.res.PlatformUserResponse;
+import com.scm.platform.user.service.PlatformUserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.UUID;
+
+@RestController
+@RequestMapping(ApiPath.API_V1 + "/platform/users")
+@RequiredArgsConstructor
+@Tag(
+        name = "Platform Users",
+        description = "Manage platform users"
+)
+public class PlatformUserController {
+
+    private final PlatformUserService platformUserService;
+
+
+    @RequirePermission(PlatformPermissions.PLATFORM_USER_READ)
+    @Operation(
+            summary = "list platform users",
+            description = "returns a paginated list of platform users."
+    )
+    @GetMapping
+    public PageResponseDto<PlatformUserResponse> findAll(
+            @ModelAttribute PageRequestDto pageRequest
+    ) {
+
+        return platformUserService.getAll(pageRequest);
+    }
+
+
+    @RequirePermission(PlatformPermissions.PLATFORM_USER_READ)
+    @Operation(
+            summary = "get a platform user",
+            description = "returns a single platform user by id."
+    )
+    @GetMapping("/{id}")
+    public PlatformUserResponse findById(
+            @PathVariable UUID id
+    ) {
+
+        return platformUserService.getByIdResponse(id);
+    }
+
+
+    @RequirePermission(PlatformPermissions.PLATFORM_USER_UPDATE)
+    @Operation(
+            summary = "update a platform user",
+            description = "updates platform user information including role and enabled flag."
+    )
+    @PutMapping("/{id}")
+    public PlatformUserResponse update(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdatePlatformUserRequest request
+    ) {
+
+        return platformUserService.update(id, request);
+    }
+
+
+    @RequirePermission(PlatformPermissions.PLATFORM_USER_SUSPEND)
+    @Operation(
+            summary = "suspend a platform user",
+            description = "disables a platform user and revokes their refresh tokens."
+    )
+    @PatchMapping("/{id}/suspend")
+    public void suspend(
+            @PathVariable UUID id
+    ) {
+
+        platformUserService.suspend(id);
+    }
+
+
+    @RequirePermission(PlatformPermissions.PLATFORM_USER_DELETE)
+    @Operation(
+            summary = "delete a platform user",
+            description = "permanently deletes a platform user and revokes their refresh tokens."
+    )
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(
+            @PathVariable UUID id
+    ) {
+
+        platformUserService.delete(id);
+    }
+}
