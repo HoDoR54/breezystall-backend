@@ -116,6 +116,13 @@ public final class PlatformPermissionDefinitions {
             );
 
 
+    public static final PermissionDefinition PLATFORM_USER_CREATE =
+            new PermissionDefinition(
+                    "platform_user",
+                    "create",
+                    "Allows creating platform users."
+            );
+
     public static final PermissionDefinition PLATFORM_USER_READ =
             new PermissionDefinition(
                     "platform_user",
@@ -166,6 +173,7 @@ public final class PlatformPermissionDefinitions {
             SETTING_UPDATE,
             SETTING_DELETE,
 
+            PLATFORM_USER_CREATE,
             PLATFORM_USER_READ,
             PLATFORM_USER_UPDATE,
             PLATFORM_USER_SUSPEND,

@@ -8,7 +8,6 @@ import com.scm.platform.user.service.PlatformUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -18,7 +17,6 @@ public class PlatformUserBootstrap implements BootstrapTask {
 
     private final PlatformUserService platformUserService;
     private final PlatformRoleService roleService;
-    private final PasswordEncoder passwordEncoder;
 
     @Value("${SUPER_ADMIN_PASSWORD}")
     private String superAdminPassword;
@@ -36,17 +34,15 @@ public class PlatformUserBootstrap implements BootstrapTask {
 
         if (!platformUserService.existsByEmail(superAdminEmail)) {
 
-            platformUserService.create(
-                    CreatePlatformUserRequest.builder()
-                            .firstName("Super")
-                            .lastName("Admin")
-                            .email(superAdminEmail)
-                            .passwordHash(
-                                    passwordEncoder.encode(superAdminPassword)
-                            )
-                            .role(superAdmin)
-                            .build()
-            );
+            CreatePlatformUserRequest request =
+                    new CreatePlatformUserRequest();
+            request.setFirstName("Super");
+            request.setLastName("Admin");
+            request.setEmail(superAdminEmail);
+            request.setPassword(superAdminPassword);
+            request.setRoleId(superAdmin.getId());
+
+            platformUserService.create(request);
         }
     }
 }

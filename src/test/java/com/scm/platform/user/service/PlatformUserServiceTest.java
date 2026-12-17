@@ -5,6 +5,7 @@ import com.scm.common.shared.exception.ResourceNotFoundException;
 import com.scm.platform.auth.service.PlatformRefreshTokenService;
 import com.scm.platform.rbac.entity.PlatformRole;
 import com.scm.platform.rbac.service.PlatformRoleService;
+import com.scm.platform.user.dto.req.CreatePlatformUserRequest;
 import com.scm.platform.user.dto.req.UpdatePlatformUserRequest;
 import com.scm.platform.user.dto.res.PlatformUserResponse;
 import com.scm.platform.user.entity.PlatformUser;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -41,6 +43,9 @@ class PlatformUserServiceTest {
 
     @Mock
     private PlatformRefreshTokenService platformRefreshTokenService;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
 
     @InjectMocks
     private PlatformUserService platformUserService;
@@ -75,6 +80,90 @@ class PlatformUserServiceTest {
         updateRequest.setEmail("janet@example.com");
         updateRequest.setRoleId(role.getId());
         updateRequest.setEnabled(true);
+    }
+
+    @Test
+    void create_shouldCreateUserWithEncodedPassword() {
+
+        CreatePlatformUserRequest request = new CreatePlatformUserRequest();
+        request.setFirstName("John");
+        request.setLastName("Smith");
+        request.setEmail("john@example.com");
+        request.setPassword("secret123");
+        request.setRoleId(role.getId());
+
+        when(platformUserRepository.existsByEmail("john@example.com"))
+                .thenReturn(false);
+        when(platformRoleService.findById(role.getId()))
+                .thenReturn(role);
+        when(passwordEncoder.encode("secret123"))
+                .thenReturn("encoded-hash");
+        when(platformUserRepository.save(any(PlatformUser.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        PlatformUserResponse response = PlatformUserResponse.builder()
+                .id(UUID.randomUUID())
+                .email("john@example.com")
+                .build();
+        when(platformUserMapper.toResponse(any(PlatformUser.class)))
+                .thenReturn(response);
+
+        PlatformUserResponse result = platformUserService.create(request);
+
+        assertThat(result.getEmail()).isEqualTo("john@example.com");
+
+        var captor = org.mockito.ArgumentCaptor.forClass(PlatformUser.class);
+        verify(platformUserRepository).save(captor.capture());
+        PlatformUser saved = captor.getValue();
+        assertThat(saved.getFirstName()).isEqualTo("John");
+        assertThat(saved.getLastName()).isEqualTo("Smith");
+        assertThat(saved.getEmail()).isEqualTo("john@example.com");
+        assertThat(saved.getPasswordHash()).isEqualTo("encoded-hash");
+        assertThat(saved.getRole()).isEqualTo(role);
+        assertThat(saved.isEnabled()).isTrue();
+        assertThat(saved.isEmailVerified()).isTrue();
+    }
+
+    @Test
+    void create_shouldThrowWhenEmailTaken() {
+
+        CreatePlatformUserRequest request = new CreatePlatformUserRequest();
+        request.setFirstName("John");
+        request.setLastName("Smith");
+        request.setEmail("jane@example.com");
+        request.setPassword("secret123");
+        request.setRoleId(role.getId());
+
+        when(platformUserRepository.existsByEmail("jane@example.com"))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> platformUserService.create(request))
+                .isInstanceOf(DuplicateResourceException.class);
+
+        verify(platformUserRepository, never()).save(any());
+        verify(passwordEncoder, never()).encode(any());
+    }
+
+    @Test
+    void create_shouldThrowWhenRoleNotFound() {
+
+        CreatePlatformUserRequest request = new CreatePlatformUserRequest();
+        request.setFirstName("John");
+        request.setLastName("Smith");
+        request.setEmail("john@example.com");
+        request.setPassword("secret123");
+        request.setRoleId(role.getId());
+
+        when(platformUserRepository.existsByEmail("john@example.com"))
+                .thenReturn(false);
+        when(platformRoleService.findById(role.getId()))
+                .thenThrow(ResourceNotFoundException.of(
+                        "PlatformRole", role.getId(), "ROLE_NOT_FOUND"));
+
+        assertThatThrownBy(() -> platformUserService.create(request))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        verify(platformUserRepository, never()).save(any());
     }
 
     @Test

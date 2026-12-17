@@ -62,6 +62,9 @@ public final class PlatformPermissions {
             SETTING + ":delete";
 
 
+    public static final String PLATFORM_USER_CREATE =
+            PLATFORM_USER + ":create";
+
     public static final String PLATFORM_USER_READ =
             PLATFORM_USER + ":read";
 

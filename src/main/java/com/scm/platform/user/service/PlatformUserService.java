@@ -1,5 +1,6 @@
 package com.scm.platform.user.service;
 
+import com.scm.common.infrastructure.audit.Audit;
 import com.scm.common.shared.exception.DuplicateResourceException;
 import com.scm.common.shared.exception.ResourceNotFoundException;
 import com.scm.common.shared.util.PageMapper;
@@ -15,6 +16,7 @@ import com.scm.platform.user.entity.PlatformUser;
 import com.scm.platform.user.mapper.PlatformUserMapper;
 import com.scm.platform.user.repository.PlatformUserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +34,7 @@ public class PlatformUserService {
     private final PlatformUserMapper platformUserMapper;
     private final PlatformRoleService platformRoleService;
     private final PlatformRefreshTokenService platformRefreshTokenService;
+    private final PasswordEncoder passwordEncoder;
 
 
     public PlatformUser findByEmail(String email) {
@@ -53,20 +56,37 @@ public class PlatformUserService {
     }
 
 
-    public PlatformUser create(CreatePlatformUserRequest request) {
+    @Transactional
+    @Audit(
+            action = "CREATE",
+            resource = "PLATFORM_USER",
+            description = "Create a platform user",
+            entityId = "#result.id"
+    )
+    public PlatformUserResponse create(CreatePlatformUserRequest request) {
+
+        if (platformUserRepository.existsByEmail(request.getEmail())) {
+            throw DuplicateResourceException.of(
+                    "user email",
+                    request.getEmail(),
+                    EMAIL_ALREADY_EXISTS
+            );
+        }
 
         PlatformUser user = PlatformUser.builder()
-                .firstName(request.firstName())
-                .lastName(request.lastName())
-                .email(request.email())
-                .passwordHash(request.passwordHash())
-                .role(request.role())
+                .firstName(request.getFirstName())
+                .lastName(request.getLastName())
+                .email(request.getEmail())
+                .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .role(platformRoleService.findById(request.getRoleId()))
                 .enabled(true)
                 .emailVerified(true)
                 .build();
 
 
-        return platformUserRepository.save(user);
+        return platformUserMapper.toResponse(
+                platformUserRepository.save(user)
+        );
     }
 
     public PlatformUser findById(UUID id) {

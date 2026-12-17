@@ -5,6 +5,7 @@ import com.scm.common.shared.web.ApiPath;
 import com.scm.common.shared.web.pagination.PageRequestDto;
 import com.scm.common.shared.web.pagination.PageResponseDto;
 import com.scm.platform.rbac.PlatformPermissions;
+import com.scm.platform.user.dto.req.CreatePlatformUserRequest;
 import com.scm.platform.user.dto.req.UpdatePlatformUserRequest;
 import com.scm.platform.user.dto.res.PlatformUserResponse;
 import com.scm.platform.user.service.PlatformUserService;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,6 +38,20 @@ import java.util.UUID;
 public class PlatformUserController {
 
     private final PlatformUserService platformUserService;
+
+
+    @RequirePermission(PlatformPermissions.PLATFORM_USER_CREATE)
+    @Operation(
+            summary = "create a platform user",
+            description = "creates a platform user with the given role and password."
+    )
+    @PostMapping
+    public PlatformUserResponse create(
+            @Valid @RequestBody CreatePlatformUserRequest request
+    ) {
+
+        return platformUserService.create(request);
+    }
 
 
     @RequirePermission(PlatformPermissions.PLATFORM_USER_READ)
