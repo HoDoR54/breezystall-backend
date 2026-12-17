@@ -55,6 +55,25 @@ public class AppSecretCipher {
     }
 
 
+    /**
+     * Non-reversible identifier for a secret — safe to log. Shows length and
+     * the first/last two characters so a wrong value can be spotted without
+     * exposing the credential.
+     */
+    public static String fingerprint(String secret) {
+
+        if (secret == null) {
+            return "null";
+        }
+        if (secret.length() <= 4) {
+            return "len=" + secret.length();
+        }
+        return "len=" + secret.length()
+                + " " + secret.substring(0, 2)
+                + "…" + secret.substring(secret.length() - 2);
+    }
+
+
     public String encrypt(String plaintext) {
 
         requireKey();

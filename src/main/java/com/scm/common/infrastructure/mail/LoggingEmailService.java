@@ -27,4 +27,22 @@ public class LoggingEmailService implements EmailService {
                 textBody
         );
     }
+
+
+    @Override
+    public void sendHtmlEmail(
+            String to,
+            String subject,
+            String htmlBody,
+            String textBody
+    ) {
+
+        log.warn(
+                "Email not sent (no SMTP configured) — to={}, subject={}, body={}, html={}",
+                to,
+                subject,
+                textBody,
+                htmlBody
+        );
+    }
 }

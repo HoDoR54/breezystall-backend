@@ -2,13 +2,17 @@ package com.scm.platform.mail;
 
 import com.scm.common.infrastructure.mail.EmailService;
 import com.scm.common.infrastructure.mail.LoggingEmailService;
+import com.scm.common.infrastructure.security.secret.AppSecretCipher;
+import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Properties;
 
 /**
@@ -43,15 +47,68 @@ public class SmtpEmailService implements EmailService {
             String textBody
     ) {
 
+        send(to, subject, null, textBody, Map.of());
+    }
+
+
+    @Override
+    public void sendHtmlEmail(
+            String to,
+            String subject,
+            String htmlBody,
+            String textBody
+    ) {
+
+        send(to, subject, htmlBody, textBody, Map.of());
+    }
+
+
+    @Override
+    public void sendHtmlEmail(
+            String to,
+            String subject,
+            String htmlBody,
+            String textBody,
+            Map<String, Resource> inlineImages
+    ) {
+
+        send(to, subject, htmlBody, textBody, inlineImages);
+    }
+
+
+    private void send(
+            String to,
+            String subject,
+            String htmlBody,
+            String textBody,
+            Map<String, Resource> inlineImages
+    ) {
+
         MailConfig config = mailConfigProvider.current();
 
         if (config == null || !config.isUsable()) {
-            loggingEmailService.sendEmail(to, subject, textBody);
+            if (htmlBody != null) {
+                loggingEmailService.sendHtmlEmail(to, subject, htmlBody, textBody);
+            } else {
+                loggingEmailService.sendEmail(to, subject, textBody);
+            }
             return;
         }
 
         try {
             JavaMailSenderImpl sender = buildSender(config);
+
+            log.info(
+                    "Sending email via SMTP host={}:{} username={} from={} "
+                            + "to={} subject={} password={}",
+                    config.host(),
+                    config.port(),
+                    config.username(),
+                    config.from(),
+                    to,
+                    subject,
+                    AppSecretCipher.fingerprint(config.password())
+            );
 
             MimeMessage message = sender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(
@@ -60,9 +117,18 @@ public class SmtpEmailService implements EmailService {
                     StandardCharsets.UTF_8.name()
             );
             helper.setTo(to);
-            helper.setFrom(config.from());
+            helper.setFrom(InternetAddress.parse(config.from())[0]);
             helper.setSubject(subject);
-            helper.setText(textBody, false);
+
+            if (htmlBody == null) {
+                helper.setText(textBody, false);
+            } else {
+                helper.setText(textBody, htmlBody);
+            }
+
+            for (Map.Entry<String, Resource> image : inlineImages.entrySet()) {
+                helper.addInline(image.getKey(), image.getValue());
+            }
 
             sender.send(message);
         } catch (Exception e) {

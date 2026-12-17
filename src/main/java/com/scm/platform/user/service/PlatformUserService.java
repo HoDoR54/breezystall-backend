@@ -1,6 +1,8 @@
 package com.scm.platform.user.service;
 
 import com.scm.common.infrastructure.audit.Audit;
+import com.scm.common.infrastructure.mail.EmailService;
+import com.scm.common.infrastructure.mail.EmailTemplateRenderer;
 import com.scm.common.shared.exception.DuplicateResourceException;
 import com.scm.common.shared.exception.ResourceNotFoundException;
 import com.scm.common.shared.util.PageMapper;
@@ -16,12 +18,17 @@ import com.scm.platform.user.entity.PlatformUser;
 import com.scm.platform.user.mapper.PlatformUserMapper;
 import com.scm.platform.user.repository.PlatformUserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Map;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PlatformUserService {
@@ -35,6 +42,11 @@ public class PlatformUserService {
     private final PlatformRoleService platformRoleService;
     private final PlatformRefreshTokenService platformRefreshTokenService;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
+    private final EmailTemplateRenderer emailTemplateRenderer;
+
+    @Value("${APP_FRONTEND_URL:}")
+    private String frontendUrl;
 
 
     public PlatformUser findByEmail(String email) {
@@ -65,6 +77,21 @@ public class PlatformUserService {
     )
     public PlatformUserResponse create(CreatePlatformUserRequest request) {
 
+        return create(request, true);
+    }
+
+
+    @Audit(
+            action = "CREATE",
+            resource = "PLATFORM_USER",
+            description = "Create a platform user",
+            entityId = "#result.id"
+    )
+    public PlatformUserResponse create(
+            CreatePlatformUserRequest request,
+            boolean sendCredentialsEmail
+    ) {
+
         if (platformUserRepository.existsByEmail(request.getEmail())) {
             throw DuplicateResourceException.of(
                     "user email",
@@ -84,9 +111,77 @@ public class PlatformUserService {
                 .build();
 
 
-        return platformUserMapper.toResponse(
+        PlatformUserResponse response = platformUserMapper.toResponse(
                 platformUserRepository.save(user)
         );
+
+        if (sendCredentialsEmail) {
+            sendCredentialsEmail(request);
+        }
+
+        return response;
+    }
+
+
+    /**
+     * Emails the new user their sign-in credentials. Mail failure must not
+     * fail user creation — the account already exists and the admin can
+     * share credentials manually — so every error is logged and swallowed.
+     */
+    private void sendCredentialsEmail(CreatePlatformUserRequest request) {
+
+        try {
+            String loginUrl = frontendUrl == null || frontendUrl.isBlank()
+                    ? ""
+                    : frontendUrl + "/login";
+            String signInCta = loginUrl.isBlank()
+                    ? "the SCM platform sign-in page"
+                    : "<a href=\"" + loginUrl + "\" style=\"display:block;"
+                            + "background-color:#7e4d3a;color:#ffffff;"
+                            + "font-size:14px;font-weight:500;line-height:20px;"
+                            + "padding:10px 16px;border-radius:8px;"
+                            + "text-align:center;text-decoration:none;"
+                            + "font-family:Arial,Helvetica,sans-serif;\">"
+                            + "Sign in to SCM</a>";
+
+            Map<String, String> variables = Map.of(
+                    "firstName", request.getFirstName(),
+                    "email", request.getEmail(),
+                    "password", request.getPassword(),
+                    "signInCta", signInCta
+            );
+
+            String htmlBody = emailTemplateRenderer.render(
+                    "platform-user-credentials",
+                    variables
+            );
+            String textBody = "Hi " + request.getFirstName() + ",\n\n"
+                    + "An account has been created for you on the SCM platform.\n"
+                    + "You can sign in at "
+                    + (loginUrl.isBlank() ? "the SCM platform sign-in page" : loginUrl)
+                    + " using the credentials below.\n\n"
+                    + "Email: " + request.getEmail() + "\n"
+                    + "Password: " + request.getPassword() + "\n\n"
+                    + "Keep this email safe — it contains your sign-in password.\n"
+                    + "If you did not expect this message, please contact your administrator.\n";
+
+            emailService.sendHtmlEmail(
+                    request.getEmail(),
+                    "Your SCM platform account",
+                    htmlBody,
+                    textBody,
+                    Map.of(
+                            "logo",
+                            new ClassPathResource("mail/images/logo-dark.png")
+                    )
+            );
+        } catch (Exception e) {
+            log.warn(
+                    "Failed to send platform user credentials email to={}",
+                    request.getEmail(),
+                    e
+            );
+        }
     }
 
     public PlatformUser findById(UUID id) {

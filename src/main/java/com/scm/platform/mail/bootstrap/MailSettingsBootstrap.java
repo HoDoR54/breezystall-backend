@@ -79,12 +79,21 @@ public class MailSettingsBootstrap implements BootstrapTask {
                         .description(description)
                         .build()
         );
+
+        log.info("Seeded mail setting {}={}", key, envValue.trim());
     }
 
 
     private void seedPassword() {
 
         if (settingRepository.existsByKey(MailSettingKeys.SMTP_PASSWORD)) {
+            log.info(
+                    "mail.smtp.password already exists — skipping env seed "
+                            + "(stored fingerprint: {})",
+                    AppSecretCipher.fingerprint(
+                            decryptForLog(MailSettingKeys.SMTP_PASSWORD)
+                    )
+            );
             return;
         }
 
@@ -103,6 +112,23 @@ public class MailSettingsBootstrap implements BootstrapTask {
                         .description("SMTP password (AES-256-GCM encrypted)")
                         .build()
         );
+
+        log.info(
+                "Seeded mail.smtp.password from MAIL_SMTP_PASSWORD "
+                        + "(fingerprint: {})",
+                AppSecretCipher.fingerprint(smtpPassword.trim())
+        );
+    }
+
+
+    private String decryptForLog(String key) {
+
+        return settingRepository.findByKey(key)
+                .map(PlatformSetting::getValue)
+                .map(v -> v.startsWith("enc:v1:")
+                        ? secretCipher.decrypt(v)
+                        : v)
+                .orElse(null);
     }
 
 

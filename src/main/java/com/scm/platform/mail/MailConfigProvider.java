@@ -74,7 +74,7 @@ public class MailConfigProvider implements BootstrapTask {
             decryptedPassword = rawPassword;
         }
 
-        return new MailConfig(
+        MailConfig config = new MailConfig(
                 enabled.map(Boolean::parseBoolean).orElse(false),
                 host.orElse(null),
                 port.map(p -> {
@@ -88,6 +88,19 @@ public class MailConfigProvider implements BootstrapTask {
                 decryptedPassword,
                 from.orElse(null)
         );
+
+        log.info(
+                "Mail config resolved: enabled={} host={}:{} username={} "
+                        + "from={} password={}",
+                config.enabled(),
+                config.host(),
+                config.port(),
+                config.username(),
+                config.from(),
+                AppSecretCipher.fingerprint(config.password())
+        );
+
+        return config;
     }
 
 
