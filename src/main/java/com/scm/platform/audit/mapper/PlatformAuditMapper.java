@@ -21,6 +21,9 @@ public class PlatformAuditMapper {
                 .entityId(audit.getEntityId())
                 .description(audit.getDescription())
                 .success(audit.isSuccess())
+                .ipAddress(audit.getIpAddress())
+                .userAgent(audit.getUserAgent())
+                .metadata(audit.getMetadata())
                 .createdAt(audit.getCreatedAt())
                 .build();
     }

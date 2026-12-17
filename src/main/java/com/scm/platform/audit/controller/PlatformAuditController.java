@@ -6,6 +6,7 @@ import com.scm.common.shared.web.pagination.PageResponseDto;
 import com.scm.common.infrastructure.security.authorization.RequirePermission;
 import com.scm.common.shared.util.PageMapper;
 import com.scm.common.shared.util.PageableUtils;
+import com.scm.platform.audit.dto.req.AuditFilter;
 import com.scm.platform.audit.dto.res.AuditResponse;
 import com.scm.platform.audit.service.PlatformAuditService;
 import com.scm.platform.rbac.PlatformPermissions;
@@ -13,11 +14,16 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.time.Instant;
+import java.util.List;
 
 @RestController
 @RequestMapping(ApiPath.API_V1 + "/platform/audits")
@@ -31,19 +37,55 @@ public class PlatformAuditController {
     @RequirePermission(PlatformPermissions.AUDIT_READ)
     @Operation(
             summary = "list audits",
-            description = "returns a paginated list of platform audit records."
+            description = "returns a paginated list of platform audit records. "
+                    + "Optional filters: requestId, success, resource, "
+                    + "dateFrom/dateTo (ISO-8601 instants), and a free-text "
+                    + "search matching description, IP address, user ID, "
+                    + "and metadata."
     )
     @GetMapping
     public PageResponseDto<AuditResponse> getAll(
-            @ModelAttribute PageRequestDto request
+            @ModelAttribute PageRequestDto request,
+            @RequestParam(required = false) String requestId,
+            @RequestParam(required = false) Boolean success,
+            @RequestParam(required = false) String resource,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            Instant dateFrom,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            Instant dateTo,
+            @RequestParam(required = false) String search
     ) {
 
         Pageable pageable =
                 PageableUtils.from(request);
 
-        return PageMapper.from(
-                service.getAll(pageable)
+        AuditFilter filter = new AuditFilter(
+                requestId,
+                success,
+                resource,
+                dateFrom,
+                dateTo,
+                search
         );
+
+        return PageMapper.from(
+                service.getAll(pageable, filter)
+        );
+    }
+
+
+    @RequirePermission(PlatformPermissions.AUDIT_READ)
+    @Operation(
+            summary = "list distinct audit resources",
+            description = "returns the sorted set of resource values present "
+                    + "in the audit trail, for filter dropdowns."
+    )
+    @GetMapping("/resources")
+    public List<String> getResources() {
+
+        return service.getResources();
     }
 
 

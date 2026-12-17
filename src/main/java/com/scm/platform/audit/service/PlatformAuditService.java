@@ -1,10 +1,13 @@
 package com.scm.platform.audit.service;
 
+import com.scm.platform.audit.dto.req.AuditFilter;
 import com.scm.platform.audit.dto.req.CreateAuditRequest;
 import com.scm.platform.audit.dto.res.AuditResponse;
 import com.scm.platform.audit.entity.PlatformAuditLog;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+
+import java.util.List;
 
 public interface PlatformAuditService {
 
@@ -14,7 +17,8 @@ public interface PlatformAuditService {
 
 
     Page<AuditResponse> getAll(
-            Pageable pageable
+            Pageable pageable,
+            AuditFilter filter
     );
 
 
@@ -22,4 +26,7 @@ public interface PlatformAuditService {
             String requestId,
             Pageable pageable
     );
+
+
+    List<String> getResources();
 }

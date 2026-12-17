@@ -1,5 +1,6 @@
 package com.scm.platform.audit.service.impl;
 
+import com.scm.platform.audit.dto.req.AuditFilter;
 import com.scm.platform.audit.dto.req.CreateAuditRequest;
 import com.scm.platform.audit.dto.res.AuditResponse;
 import com.scm.platform.audit.entity.PlatformAuditLog;
@@ -10,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -45,11 +48,29 @@ public class PlatformAuditServiceImpl implements PlatformAuditService {
 
     @Override
     public Page<AuditResponse> getAll(
-            Pageable pageable
+            Pageable pageable,
+            AuditFilter filter
     ) {
 
-        return repository.findAll(pageable)
+        AuditFilter f = filter == null ? AuditFilter.none() : filter;
+
+        return repository.search(
+                        f.requestId(),
+                        f.success(),
+                        f.resource(),
+                        f.dateFrom(),
+                        f.dateTo(),
+                        f.search(),
+                        pageable
+                )
                 .map(mapper::toResponse);
+    }
+
+
+    @Override
+    public List<String> getResources() {
+
+        return repository.findDistinctResources();
     }
 
 

@@ -23,6 +23,12 @@ public record AuditResponse(
 
         boolean success,
 
+        String ipAddress,
+
+        String userAgent,
+
+        String metadata,
+
         Instant createdAt
 
 ) {}
