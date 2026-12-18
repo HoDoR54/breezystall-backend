@@ -1,15 +1,26 @@
 package com.scm.common.shared.web.exception;
 
 import com.scm.common.shared.exception.*;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.NestedExceptionUtils;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.transaction.TransactionSystemException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import com.scm.common.shared.web.response.ErrorResponse;
 
 import java.time.Instant;
@@ -118,6 +129,180 @@ public class GlobalExceptionHandler {
                 null
         );
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+    }
+
+    // PERSISTENCE / DATA INTEGRITY
+    // FK violations, unique violations and not-null violations surface as
+    // DataIntegrityViolationException — either directly or wrapped in a
+    // TransactionSystemException when they fail at commit time. Translate the
+    // Postgres message into a status code + message a client can act on.
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(
+            DataIntegrityViolationException ex, HttpServletRequest request) {
+
+        return handleDataIntegrity(ex, request);
+    }
+
+    @ExceptionHandler(TransactionSystemException.class)
+    public ResponseEntity<ErrorResponse> handleTransactionSystem(
+            TransactionSystemException ex, HttpServletRequest request) {
+
+        if (findCause(ex, DataIntegrityViolationException.class) != null) {
+            return handleDataIntegrity(ex, request);
+        }
+        return handleGenericException(ex, request);
+    }
+
+    private ResponseEntity<ErrorResponse> handleDataIntegrity(
+            Throwable ex, HttpServletRequest request) {
+
+        String detail = NestedExceptionUtils.getMostSpecificCause(ex)
+                .getMessage();
+        String normalized = detail == null ? "" : detail.toLowerCase();
+
+        if (normalized.contains("duplicate key")) {
+            return respondData(
+                    HttpStatus.CONFLICT,
+                    "A record with the same unique value already exists",
+                    "DUPLICATE_RESOURCE",
+                    request
+            );
+        }
+        if (normalized.contains("foreign key")) {
+            return respondData(
+                    HttpStatus.CONFLICT,
+                    "This record is still referenced by other records and cannot be deleted or modified",
+                    "RESOURCE_IN_USE",
+                    request
+            );
+        }
+        if (normalized.contains("not-null") || normalized.contains("null value")) {
+            return respondData(
+                    HttpStatus.BAD_REQUEST,
+                    "A required field is missing a value",
+                    "MISSING_REQUIRED_VALUE",
+                    request
+            );
+        }
+
+        log.warn("Data integrity violation [{}] {}: {}", "DATA_INTEGRITY_VIOLATION", request.getRequestURI(), detail);
+        return respondData(
+                HttpStatus.CONFLICT,
+                "The operation could not be completed because it violates a data constraint",
+                "DATA_INTEGRITY_VIOLATION",
+                request
+        );
+    }
+
+    private ResponseEntity<ErrorResponse> respondData(
+            HttpStatus status, String message, String errorCode,
+            HttpServletRequest request) {
+
+        ErrorResponse body = buildBody(status, message, errorCode, request, null);
+        return ResponseEntity.status(status).body(body);
+    }
+
+    private static <T extends Throwable> T findCause(
+            Throwable ex, Class<T> type) {
+
+        Throwable current = ex;
+        while (current != null) {
+            if (type.isInstance(current)) {
+                return type.cast(current);
+            }
+            current = current.getCause();
+        }
+        return null;
+    }
+
+    @ExceptionHandler(EntityNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleEntityNotFound(
+            EntityNotFoundException ex, HttpServletRequest request) {
+
+        return respondData(HttpStatus.NOT_FOUND, ex.getMessage(), "ENTITY_NOT_FOUND", request);
+    }
+
+    // REQUEST SHAPE
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleMessageNotReadable(
+            HttpMessageNotReadableException ex, HttpServletRequest request) {
+
+        return respondData(
+                HttpStatus.BAD_REQUEST,
+                "Request body is missing or could not be parsed",
+                "MALFORMED_REQUEST",
+                request
+        );
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+
+        return respondData(
+                HttpStatus.BAD_REQUEST,
+                "Invalid value '" + ex.getValue() + "' for parameter '"
+                        + ex.getName() + "'",
+                "INVALID_PARAMETER",
+                request
+        );
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> handleMissingParameter(
+            MissingServletRequestParameterException ex, HttpServletRequest request) {
+
+        return respondData(
+                HttpStatus.BAD_REQUEST,
+                "Missing required parameter: " + ex.getParameterName(),
+                "MISSING_PARAMETER",
+                request
+        );
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ErrorResponse> handleConstraintViolation(
+            ConstraintViolationException ex, HttpServletRequest request) {
+
+        return respondData(
+                HttpStatus.BAD_REQUEST,
+                "Request validation failed: " + ex.getMessage(),
+                "VALIDATION_ERROR",
+                request
+        );
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(
+            IllegalArgumentException ex, HttpServletRequest request) {
+
+        return respondData(HttpStatus.BAD_REQUEST, ex.getMessage(), "BAD_REQUEST", request);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMethodNotSupported(
+            HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
+
+        return respondData(
+                HttpStatus.METHOD_NOT_ALLOWED,
+                "HTTP method " + ex.getMethod() + " is not supported for this endpoint",
+                "METHOD_NOT_ALLOWED",
+                request
+        );
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNoResource(
+            NoResourceFoundException ex, HttpServletRequest request) {
+
+        return respondData(HttpStatus.NOT_FOUND, "The requested resource was not found", "NOT_FOUND", request);
+    }
+
+    @ExceptionHandler(NoHandlerFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNoHandler(
+            NoHandlerFoundException ex, HttpServletRequest request) {
+
+        return respondData(HttpStatus.NOT_FOUND, "The requested resource was not found", "NOT_FOUND", request);
     }
 
     // FALLBACKS

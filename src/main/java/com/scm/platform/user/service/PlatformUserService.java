@@ -3,6 +3,7 @@ package com.scm.platform.user.service;
 import com.scm.common.infrastructure.audit.Audit;
 import com.scm.common.infrastructure.mail.EmailService;
 import com.scm.common.infrastructure.mail.EmailTemplateRenderer;
+import com.scm.common.shared.exception.BusinessException;
 import com.scm.common.shared.exception.DuplicateResourceException;
 import com.scm.common.shared.exception.ResourceNotFoundException;
 import com.scm.common.shared.util.PageMapper;
@@ -10,6 +11,7 @@ import com.scm.common.shared.util.PageableUtils;
 import com.scm.common.shared.web.pagination.PageRequestDto;
 import com.scm.common.shared.web.pagination.PageResponseDto;
 import com.scm.platform.auth.service.PlatformRefreshTokenService;
+import com.scm.platform.rbac.entity.PlatformRole;
 import com.scm.platform.rbac.service.PlatformRoleService;
 import com.scm.platform.user.dto.req.CreatePlatformUserRequest;
 import com.scm.platform.user.dto.req.UpdatePlatformUserRequest;
@@ -36,6 +38,8 @@ public class PlatformUserService {
     private static final String USER_NOT_FOUND = "USER_NOT_FOUND";
 
     private static final String EMAIL_ALREADY_EXISTS = "PLATFORM_USER_EMAIL_ALREADY_EXISTS";
+
+    private static final String SYSTEM_ROLE_NOT_ASSIGNABLE = "SYSTEM_ROLE_NOT_ASSIGNABLE";
 
     private final PlatformUserRepository platformUserRepository;
     private final PlatformUserMapper platformUserMapper;
@@ -105,7 +109,7 @@ public class PlatformUserService {
                 .lastName(request.getLastName())
                 .email(request.getEmail())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
-                .role(platformRoleService.findById(request.getRoleId()))
+                .role(requireAssignableRole(request.getRoleId(), null))
                 .enabled(true)
                 .emailVerified(true)
                 .build();
@@ -184,6 +188,31 @@ public class PlatformUserService {
         }
     }
 
+    /**
+     * System roles (e.g. SUPER_ADMIN) are managed by bootstrap/grant flows,
+     * never by user create/update — there can be only one super admin.
+     */
+    private PlatformRole requireAssignableRole(UUID roleId, PlatformRole currentRole) {
+
+        PlatformRole role = platformRoleService.findById(roleId);
+
+        // Keeping the same system role (e.g. editing the super admin's
+        // profile) is fine; assigning one to another user is not.
+        boolean unchanged = currentRole != null
+                && currentRole.getId().equals(role.getId());
+
+        if (role.isSystem() && !unchanged) {
+            throw new BusinessException(
+                    "The " + role.getName()
+                            + " role cannot be assigned to platform users",
+                    SYSTEM_ROLE_NOT_ASSIGNABLE
+            );
+        }
+
+        return role;
+    }
+
+
     public PlatformUser findById(UUID id) {
 
         return platformUserRepository.findById(id)
@@ -239,9 +268,7 @@ public class PlatformUserService {
         user.setFirstName(request.getFirstName());
         user.setLastName(request.getLastName());
         user.setEmail(request.getEmail());
-        user.setRole(
-                platformRoleService.findById(request.getRoleId())
-        );
+        user.setRole(requireAssignableRole(request.getRoleId(), user.getRole()));
 
         if (request.getEnabled() != null) {
             user.setEnabled(request.getEnabled());

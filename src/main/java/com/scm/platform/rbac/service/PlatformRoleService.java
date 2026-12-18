@@ -1,12 +1,15 @@
 package com.scm.platform.rbac.service;
 
+import com.scm.common.shared.exception.BusinessException;
 import com.scm.common.shared.exception.ResourceNotFoundException;
 import com.scm.platform.rbac.dto.req.CreatePlatformRoleRequest;
 import com.scm.platform.rbac.dto.req.UpdatePlatformRoleRequest;
 import com.scm.platform.rbac.entity.PlatformRole;
+import com.scm.platform.rbac.repository.PlatformRolePermissionRepository;
 import com.scm.platform.rbac.repository.PlatformRoleRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.scm.common.shared.web.pagination.PageRequestDto;
 import com.scm.common.shared.util.PageableUtils;
 import org.springframework.data.domain.Page;
@@ -19,7 +22,12 @@ public class PlatformRoleService {
 
     private static final String ROLE_NOT_FOUND = "ROLE_NOT_FOUND";
 
+    private static final String SYSTEM_ROLE_PROTECTED = "SYSTEM_ROLE_PROTECTED";
+
+    private static final String ROLE_IN_USE = "ROLE_IN_USE";
+
     private final PlatformRoleRepository repository;
+    private final PlatformRolePermissionRepository rolePermissionRepository;
 
 
     public PlatformRole create(
@@ -85,8 +93,9 @@ public class PlatformRoleService {
         PlatformRole role = findById(id);
 
         if (role.isSystem()) {
-            throw new IllegalStateException(
-                    "System roles cannot be modified: " + role.getName()
+            throw new BusinessException(
+                    "System roles cannot be modified: " + role.getName(),
+                    SYSTEM_ROLE_PROTECTED
             );
         }
 
@@ -98,16 +107,28 @@ public class PlatformRoleService {
     }
 
 
+    @Transactional
     public void delete(UUID id) {
 
         PlatformRole role = findById(id);
 
         if (role.isSystem()) {
-            throw new IllegalStateException(
-                    "System roles cannot be deleted: " + role.getName()
+            throw new BusinessException(
+                    "System roles cannot be deleted: " + role.getName(),
+                    SYSTEM_ROLE_PROTECTED
             );
         }
 
+        if (!role.getUsers().isEmpty()) {
+            throw new BusinessException(
+                    "Role is assigned to " + role.getUsers().size()
+                            + " user(s) and cannot be deleted: "
+                            + role.getName(),
+                    ROLE_IN_USE
+            );
+        }
+
+        rolePermissionRepository.deleteByRoleId(id);
         repository.delete(role);
     }
 }

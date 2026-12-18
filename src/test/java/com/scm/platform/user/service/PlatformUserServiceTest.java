@@ -1,5 +1,6 @@
 package com.scm.platform.user.service;
 
+import com.scm.common.shared.exception.BusinessException;
 import com.scm.common.shared.exception.DuplicateResourceException;
 import com.scm.common.shared.exception.ResourceNotFoundException;
 import com.scm.platform.auth.service.PlatformRefreshTokenService;
@@ -193,6 +194,88 @@ class PlatformUserServiceTest {
         assertThat(user.getEmail()).isEqualTo("janet@example.com");
         assertThat(user.getRole()).isEqualTo(role);
         verify(platformRefreshTokenService, never()).revokeAllByUser(any());
+    }
+
+    @Test
+    void create_shouldThrowWhenRoleIsSystem() {
+
+        PlatformRole systemRole = PlatformRole.builder()
+                .name("SUPER_ADMIN")
+                .system(true)
+                .build();
+        systemRole.setId(UUID.randomUUID());
+
+        CreatePlatformUserRequest request = new CreatePlatformUserRequest();
+        request.setFirstName("John");
+        request.setLastName("Smith");
+        request.setEmail("john@example.com");
+        request.setPassword("secret123");
+        request.setRoleId(systemRole.getId());
+
+        when(platformUserRepository.existsByEmail("john@example.com"))
+                .thenReturn(false);
+        when(platformRoleService.findById(systemRole.getId()))
+                .thenReturn(systemRole);
+
+        assertThatThrownBy(() -> platformUserService.create(request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("cannot be assigned");
+
+        verify(platformUserRepository, never()).save(any());
+    }
+
+    @Test
+    void update_shouldThrowWhenAssigningSystemRole() {
+
+        PlatformRole systemRole = PlatformRole.builder()
+                .name("SUPER_ADMIN")
+                .system(true)
+                .build();
+        systemRole.setId(UUID.randomUUID());
+
+        updateRequest.setRoleId(systemRole.getId());
+
+        when(platformUserRepository.findById(userId))
+                .thenReturn(Optional.of(user));
+        when(platformUserRepository.existsByEmail("janet@example.com"))
+                .thenReturn(false);
+        when(platformRoleService.findById(systemRole.getId()))
+                .thenReturn(systemRole);
+
+        assertThatThrownBy(() ->
+                platformUserService.update(userId, updateRequest)
+        ).isInstanceOf(BusinessException.class)
+                .hasMessageContaining("cannot be assigned");
+
+        verify(platformUserRepository, never()).save(any());
+    }
+
+    @Test
+    void update_shouldAllowKeepingSameSystemRole() {
+
+        PlatformRole systemRole = PlatformRole.builder()
+                .name("SUPER_ADMIN")
+                .system(true)
+                .build();
+        systemRole.setId(UUID.randomUUID());
+        user.setRole(systemRole);
+
+        updateRequest.setRoleId(systemRole.getId());
+
+        when(platformUserRepository.findById(userId))
+                .thenReturn(Optional.of(user));
+        when(platformUserRepository.existsByEmail("janet@example.com"))
+                .thenReturn(false);
+        when(platformRoleService.findById(systemRole.getId()))
+                .thenReturn(systemRole);
+        when(platformUserRepository.save(any(PlatformUser.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(platformUserMapper.toResponse(any(PlatformUser.class)))
+                .thenReturn(PlatformUserResponse.builder().build());
+
+        platformUserService.update(userId, updateRequest);
+
+        verify(platformUserRepository).save(user);
     }
 
     @Test
