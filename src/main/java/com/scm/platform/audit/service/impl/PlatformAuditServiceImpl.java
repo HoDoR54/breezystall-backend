@@ -2,6 +2,7 @@ package com.scm.platform.audit.service.impl;
 
 import com.scm.platform.audit.dto.req.AuditFilter;
 import com.scm.platform.audit.dto.req.CreateAuditRequest;
+import com.scm.platform.audit.dto.res.AuditRequestGroupResponse;
 import com.scm.platform.audit.dto.res.AuditResponse;
 import com.scm.platform.audit.entity.PlatformAuditLog;
 import com.scm.platform.audit.mapper.PlatformAuditMapper;
@@ -9,10 +10,15 @@ import com.scm.platform.audit.repository.PlatformAuditRepository;
 import com.scm.platform.audit.service.PlatformAuditService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -47,23 +53,60 @@ public class PlatformAuditServiceImpl implements PlatformAuditService {
 
 
     @Override
-    public Page<AuditResponse> getAll(
+    public Page<AuditRequestGroupResponse> getAll(
             Pageable pageable,
             AuditFilter filter
     ) {
 
         AuditFilter f = filter == null ? AuditFilter.none() : filter;
 
-        return repository.search(
-                        f.requestId(),
-                        f.success(),
-                        f.resource(),
-                        f.dateFrom(),
-                        f.dateTo(),
-                        f.search(),
-                        pageable
+        long total = repository.countRequestIds(
+                f.requestId(),
+                f.success(),
+                f.resource(),
+                f.dateFrom(),
+                f.dateTo(),
+                f.search()
+        );
+
+        // The group-by query has its own ORDER BY (max(createdAt)), so the
+        // pageable sort must be stripped or Spring appends it to the JPQL.
+        Pageable unsorted = PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize()
+        );
+
+        List<String> requestIds = repository.findRequestIds(
+                f.requestId(),
+                f.success(),
+                f.resource(),
+                f.dateFrom(),
+                f.dateTo(),
+                f.search(),
+                unsorted
+        );
+
+        if (requestIds.isEmpty()) {
+            return new PageImpl<>(List.of(), pageable, total);
+        }
+
+        Map<String, List<AuditResponse>> itemsByRequest = repository
+                .findAllByRequestIdIn(
+                        requestIds,
+                        Sort.by(Sort.Direction.ASC, "createdAt")
                 )
-                .map(mapper::toResponse);
+                .stream()
+                .map(mapper::toResponse)
+                .collect(Collectors.groupingBy(AuditResponse::requestId));
+
+        List<AuditRequestGroupResponse> groups = requestIds.stream()
+                .map(requestId -> AuditRequestGroupResponse.builder()
+                        .requestId(requestId)
+                        .items(itemsByRequest.getOrDefault(requestId, List.of()))
+                        .build())
+                .toList();
+
+        return new PageImpl<>(groups, pageable, total);
     }
 
 

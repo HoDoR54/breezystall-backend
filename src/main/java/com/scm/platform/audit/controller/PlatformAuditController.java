@@ -7,6 +7,7 @@ import com.scm.common.infrastructure.security.authorization.RequirePermission;
 import com.scm.common.shared.util.PageMapper;
 import com.scm.common.shared.util.PageableUtils;
 import com.scm.platform.audit.dto.req.AuditFilter;
+import com.scm.platform.audit.dto.res.AuditRequestGroupResponse;
 import com.scm.platform.audit.dto.res.AuditResponse;
 import com.scm.platform.audit.service.PlatformAuditService;
 import com.scm.platform.rbac.PlatformPermissions;
@@ -37,14 +38,16 @@ public class PlatformAuditController {
     @RequirePermission(PlatformPermissions.AUDIT_READ)
     @Operation(
             summary = "list audits",
-            description = "returns a paginated list of platform audit records. "
+            description = "returns a paginated list of audit request groups — "
+                    + "one entry per request id containing all audit records "
+                    + "for that request, ordered by latest activity. "
                     + "Optional filters: requestId, success, resource, "
                     + "dateFrom/dateTo (ISO-8601 instants), and a free-text "
                     + "search matching description, IP address, user ID, "
                     + "and metadata."
     )
     @GetMapping
-    public PageResponseDto<AuditResponse> getAll(
+    public PageResponseDto<AuditRequestGroupResponse> getAll(
             @ModelAttribute PageRequestDto request,
             @RequestParam(required = false) String requestId,
             @RequestParam(required = false) Boolean success,

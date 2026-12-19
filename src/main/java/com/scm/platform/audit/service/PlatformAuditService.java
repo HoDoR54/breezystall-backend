@@ -2,6 +2,7 @@ package com.scm.platform.audit.service;
 
 import com.scm.platform.audit.dto.req.AuditFilter;
 import com.scm.platform.audit.dto.req.CreateAuditRequest;
+import com.scm.platform.audit.dto.res.AuditRequestGroupResponse;
 import com.scm.platform.audit.dto.res.AuditResponse;
 import com.scm.platform.audit.entity.PlatformAuditLog;
 import org.springframework.data.domain.Page;
@@ -16,7 +17,7 @@ public interface PlatformAuditService {
     );
 
 
-    Page<AuditResponse> getAll(
+    Page<AuditRequestGroupResponse> getAll(
             Pageable pageable,
             AuditFilter filter
     );
