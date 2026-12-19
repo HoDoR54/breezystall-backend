@@ -1,5 +1,6 @@
 package com.scm.platform.tenant.service.impl;
 
+import com.scm.common.infrastructure.audit.Audit;
 import com.scm.common.infrastructure.persistence.datasource.TenantDataSourceProvider;
 import com.scm.common.infrastructure.persistence.migration.TenantMigrationRunner;
 import com.scm.common.shared.exception.DuplicateResourceException;
@@ -40,6 +41,12 @@ public class TenantServiceImpl implements TenantService {
 
 
     @Override
+    @Audit(
+            action = "CREATE",
+            resource = "TENANT",
+            description = "Create a tenant",
+            entityId = "#result.id()"
+    )
     public TenantCreatedResponse create(CreateTenantRequest request) {
 
         String slug = generateSlug(request.getName());
@@ -154,6 +161,12 @@ public class TenantServiceImpl implements TenantService {
 
 
     @Override
+    @Audit(
+            action = "UPDATE",
+            resource = "TENANT",
+            description = "Update a tenant",
+            entityId = "#tenantId"
+    )
     public TenantResponse update(
             UUID tenantId,
             UpdateTenantRequest request
@@ -174,6 +187,12 @@ public class TenantServiceImpl implements TenantService {
 
 
     @Override
+    @Audit(
+            action = "SUSPEND",
+            resource = "TENANT",
+            description = "Suspend a tenant",
+            entityId = "#tenantId"
+    )
     public void suspend(UUID tenantId) {
 
         Tenant tenant = findTenant(tenantId);
@@ -189,6 +208,12 @@ public class TenantServiceImpl implements TenantService {
 
 
     @Override
+    @Audit(
+            action = "UNSUSPEND",
+            resource = "TENANT",
+            description = "Unsuspend a tenant",
+            entityId = "#tenantId"
+    )
     public void unsuspend(UUID tenantId) {
 
         Tenant tenant = findTenant(tenantId);
@@ -200,6 +225,12 @@ public class TenantServiceImpl implements TenantService {
 
 
     @Override
+    @Audit(
+            action = "MIGRATE",
+            resource = "TENANT",
+            description = "Migrate tenant database",
+            entityId = "#tenantId"
+    )
     public TenantResponse migrate(UUID tenantId) {
 
         Tenant tenant = findTenant(tenantId);

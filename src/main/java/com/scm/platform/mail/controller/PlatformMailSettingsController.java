@@ -1,5 +1,6 @@
 package com.scm.platform.mail.controller;
 
+import com.scm.common.infrastructure.audit.Audit;
 import com.scm.common.infrastructure.security.authorization.RequirePermission;
 import com.scm.common.shared.web.ApiPath;
 import com.scm.platform.mail.dto.req.MailSettingsRequest;
@@ -46,6 +47,11 @@ public class PlatformMailSettingsController {
             description = "replaces the SMTP configuration. A blank password keeps "
                     + "the stored one; it is stored AES-256-GCM encrypted using "
                     + "APP_SECRETS_KEY."
+    )
+    @Audit(
+            action = "UPDATE",
+            resource = "PLATFORM_SETTING",
+            description = "Update platform mail (SMTP) settings"
     )
     @PutMapping
     public MailSettingsResponse update(

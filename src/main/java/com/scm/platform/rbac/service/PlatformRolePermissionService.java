@@ -1,5 +1,6 @@
 package com.scm.platform.rbac.service;
 
+import com.scm.common.infrastructure.audit.Audit;
 import com.scm.common.shared.exception.ResourceNotFoundException;
 import com.scm.platform.rbac.dto.req.CreatePlatformRoleRequest;
 import com.scm.platform.rbac.dto.req.GrantAllPermissionsRequest;
@@ -60,6 +61,12 @@ public class PlatformRolePermissionService {
 
 
     @Transactional
+    @Audit(
+            action = "GRANT_ALL",
+            resource = "PLATFORM_ROLE_PERMISSION",
+            description = "Grant all permissions to a platform role",
+            entityId = "#request.roleId()"
+    )
     public void grantAllPermissions(
             GrantAllPermissionsRequest request
     ) {
@@ -86,6 +93,12 @@ public class PlatformRolePermissionService {
 
 
     @Transactional
+    @Audit(
+            action = "GRANT",
+            resource = "PLATFORM_ROLE_PERMISSION",
+            description = "Grant a permission to a platform role",
+            entityId = "#request.roleId()"
+    )
     public void grantPermission(
             GrantPermissionRequest request
     ) {
@@ -120,6 +133,12 @@ public class PlatformRolePermissionService {
 
 
     @Transactional
+    @Audit(
+            action = "REVOKE",
+            resource = "PLATFORM_ROLE_PERMISSION",
+            description = "Revoke a permission from a platform role",
+            entityId = "#roleId"
+    )
     public void revokePermission(
             UUID roleId,
             UUID permissionId

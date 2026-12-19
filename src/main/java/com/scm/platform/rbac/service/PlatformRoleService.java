@@ -1,5 +1,6 @@
 package com.scm.platform.rbac.service;
 
+import com.scm.common.infrastructure.audit.Audit;
 import com.scm.common.shared.exception.BusinessException;
 import com.scm.common.shared.exception.ResourceNotFoundException;
 import com.scm.platform.rbac.dto.req.CreatePlatformRoleRequest;
@@ -30,6 +31,12 @@ public class PlatformRoleService {
     private final PlatformRolePermissionRepository rolePermissionRepository;
 
 
+    @Audit(
+            action = "CREATE",
+            resource = "PLATFORM_ROLE",
+            description = "Create a platform role",
+            entityId = "#result.id"
+    )
     public PlatformRole create(
             CreatePlatformRoleRequest request
     ) {
@@ -85,6 +92,12 @@ public class PlatformRoleService {
     }
 
 
+    @Audit(
+            action = "UPDATE",
+            resource = "PLATFORM_ROLE",
+            description = "Update a platform role",
+            entityId = "#id"
+    )
     public PlatformRole update(
             UUID id,
             UpdatePlatformRoleRequest request
@@ -108,6 +121,12 @@ public class PlatformRoleService {
 
 
     @Transactional
+    @Audit(
+            action = "DELETE",
+            resource = "PLATFORM_ROLE",
+            description = "Delete a platform role",
+            entityId = "#id"
+    )
     public void delete(UUID id) {
 
         PlatformRole role = findById(id);

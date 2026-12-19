@@ -263,6 +263,12 @@ public class PlatformUserService {
 
 
     @Transactional
+    @Audit(
+            action = "UPDATE",
+            resource = "PLATFORM_USER",
+            description = "Update a platform user",
+            entityId = "#userId"
+    )
     public PlatformUserResponse update(
             UUID userId,
             UpdatePlatformUserRequest request
@@ -296,6 +302,12 @@ public class PlatformUserService {
 
 
     @Transactional
+    @Audit(
+            action = "DELETE",
+            resource = "PLATFORM_USER",
+            description = "Delete a platform user",
+            entityId = "#userId"
+    )
     public void delete(UUID userId) {
 
         PlatformUser user = findById(userId);
@@ -307,6 +319,12 @@ public class PlatformUserService {
 
 
     @Transactional
+    @Audit(
+            action = "SUSPEND",
+            resource = "PLATFORM_USER",
+            description = "Suspend a platform user",
+            entityId = "#userId"
+    )
     public void suspend(UUID userId) {
 
         PlatformUser user = findById(userId);

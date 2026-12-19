@@ -1,5 +1,6 @@
 package com.scm.platform.user.controller;
 
+import com.scm.common.infrastructure.audit.Audit;
 import com.scm.common.infrastructure.security.authorization.RequirePermission;
 import com.scm.common.shared.web.ApiPath;
 import com.scm.common.shared.web.pagination.PageRequestDto;
@@ -45,6 +46,12 @@ public class PlatformUserController {
             summary = "create a platform user",
             description = "creates a platform user with the given role and password."
     )
+    @Audit(
+            action = "CREATE",
+            resource = "PLATFORM_USER",
+            description = "Create a platform user",
+            entityId = "#result.id"
+    )
     @PostMapping
     public PlatformUserResponse create(
             @Valid @RequestBody CreatePlatformUserRequest request
@@ -87,6 +94,12 @@ public class PlatformUserController {
             summary = "update a platform user",
             description = "updates platform user information including role and enabled flag."
     )
+    @Audit(
+            action = "UPDATE",
+            resource = "PLATFORM_USER",
+            description = "Update a platform user",
+            entityId = "#result.id"
+    )
     @PutMapping("/{id}")
     public PlatformUserResponse update(
             @PathVariable UUID id,
@@ -102,6 +115,12 @@ public class PlatformUserController {
             summary = "suspend a platform user",
             description = "disables a platform user and revokes their refresh tokens."
     )
+    @Audit(
+            action = "SUSPEND",
+            resource = "PLATFORM_USER",
+            description = "Suspend a platform user",
+            entityId = "#id"
+    )
     @PatchMapping("/{id}/suspend")
     public void suspend(
             @PathVariable UUID id
@@ -115,6 +134,12 @@ public class PlatformUserController {
     @Operation(
             summary = "delete a platform user",
             description = "permanently deletes a platform user and revokes their refresh tokens."
+    )
+    @Audit(
+            action = "DELETE",
+            resource = "PLATFORM_USER",
+            description = "Delete a platform user",
+            entityId = "#id"
     )
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

@@ -1,5 +1,6 @@
 package com.scm.platform.setting.controller;
 
+import com.scm.common.infrastructure.audit.Audit;
 import com.scm.common.infrastructure.security.authorization.RequirePermission;
 import com.scm.common.shared.web.ApiPath;
 import com.scm.common.shared.web.pagination.PageRequestDto;
@@ -39,6 +40,11 @@ public class PlatformSettingController {
     @Operation(
             summary = "create or update a setting",
             description = "creates a new platform setting or updates its value if the key already exists."
+    )
+    @Audit(
+            action = "UPSERT",
+            resource = "PLATFORM_SETTING",
+            description = "Create or update a platform setting"
     )
     @PutMapping("/{key}")
     public PlatformSettingResponse upsert(
@@ -82,6 +88,11 @@ public class PlatformSettingController {
     @Operation(
             summary = "delete a setting",
             description = "deletes a platform setting by key."
+    )
+    @Audit(
+            action = "DELETE",
+            resource = "PLATFORM_SETTING",
+            description = "Delete a platform setting"
     )
     @DeleteMapping("/{key}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

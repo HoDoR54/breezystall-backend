@@ -1,6 +1,7 @@
 package com.scm.platform.rbac.controller;
 
 import com.scm.common.shared.web.ApiPath;
+import com.scm.common.infrastructure.audit.Audit;
 import com.scm.common.shared.web.pagination.PageRequestDto;
 import com.scm.common.shared.web.pagination.PageResponseDto;
 import com.scm.common.infrastructure.security.authorization.RequirePermission;
@@ -38,6 +39,12 @@ public class PlatformRoleController {
             summary = "create a role",
             description = "creates a new platform role. Optionally accepts a 'permissionIds' " +
                     "list to grant existing permissions to the role in the same call."
+    )
+    @Audit(
+            action = "CREATE",
+            resource = "PLATFORM_ROLE",
+            description = "Create a platform role",
+            entityId = "#result.id()"
     )
     @PostMapping
     public PlatformRoleResponse create(
@@ -88,6 +95,12 @@ public class PlatformRoleController {
             summary = "update a role",
             description = "updates an existing, non-system role."
     )
+    @Audit(
+            action = "UPDATE",
+            resource = "PLATFORM_ROLE",
+            description = "Update a platform role",
+            entityId = "#result.id()"
+    )
     @PutMapping("/{id}")
     public PlatformRoleResponse update(
             @PathVariable UUID id,
@@ -104,6 +117,12 @@ public class PlatformRoleController {
     @Operation(
             summary = "delete a role",
             description = "deletes a non-system role by id."
+    )
+    @Audit(
+            action = "DELETE",
+            resource = "PLATFORM_ROLE",
+            description = "Delete a platform role",
+            entityId = "#id"
     )
     @DeleteMapping("/{id}")
     public void delete(
@@ -133,6 +152,12 @@ public class PlatformRoleController {
             summary = "grant a permission",
             description = "assigns a single permission to a role."
     )
+    @Audit(
+            action = "GRANT",
+            resource = "PLATFORM_ROLE_PERMISSION",
+            description = "Grant a permission to a platform role",
+            entityId = "#id"
+    )
     @PostMapping("/{id}/permissions/{permissionId}")
     public void grantPermission(
             @PathVariable UUID id,
@@ -153,6 +178,12 @@ public class PlatformRoleController {
             summary = "grant all permissions",
             description = "assigns every existing permission to a role."
     )
+    @Audit(
+            action = "GRANT_ALL",
+            resource = "PLATFORM_ROLE_PERMISSION",
+            description = "Grant all permissions to a platform role",
+            entityId = "#id"
+    )
     @PostMapping("/{id}/permissions/all")
     public void grantAllPermissions(
             @PathVariable UUID id
@@ -170,6 +201,12 @@ public class PlatformRoleController {
     @Operation(
             summary = "revoke a permission",
             description = "removes a single permission from a role."
+    )
+    @Audit(
+            action = "REVOKE",
+            resource = "PLATFORM_ROLE_PERMISSION",
+            description = "Revoke a permission from a platform role",
+            entityId = "#id"
     )
     @DeleteMapping("/{id}/permissions/{permissionId}")
     public void revokePermission(

@@ -1,5 +1,6 @@
 package com.scm.platform.tenant.controller;
 
+import com.scm.common.infrastructure.audit.Audit;
 import com.scm.common.infrastructure.security.authorization.RequirePermission;
 import com.scm.common.shared.web.ApiPath;
 import com.scm.common.shared.web.pagination.PageRequestDto;
@@ -34,6 +35,12 @@ public class TenantController {
     @Operation(
             summary = "create a tenant",
             description = "creates a new tenant and returns the root user's temporary password."
+    )
+    @Audit(
+            action = "CREATE",
+            resource = "TENANT",
+            description = "Create a tenant",
+            entityId = "#result.id()"
     )
     @PostMapping
     public TenantCreatedResponse create(
@@ -77,6 +84,12 @@ public class TenantController {
             summary = "update a tenant",
             description = "updates tenant information."
     )
+    @Audit(
+            action = "UPDATE",
+            resource = "TENANT",
+            description = "Update a tenant",
+            entityId = "#result.id"
+    )
     @PutMapping("/{id}")
     public TenantResponse update(
             @PathVariable UUID id,
@@ -92,6 +105,12 @@ public class TenantController {
             summary = "suspend a tenant",
             description = "suspends an active tenant."
     )
+    @Audit(
+            action = "SUSPEND",
+            resource = "TENANT",
+            description = "Suspend a tenant",
+            entityId = "#id"
+    )
     @PatchMapping("/{id}/suspend")
     public void suspend(
             @PathVariable UUID id
@@ -106,6 +125,12 @@ public class TenantController {
             summary = "migrate a tenant database",
             description = "runs pending tenant database migrations. Safe to call repeatedly."
     )
+    @Audit(
+            action = "MIGRATE",
+            resource = "TENANT",
+            description = "Migrate tenant database",
+            entityId = "#result.id"
+    )
     @PostMapping("/{id}/migrate")
     public TenantResponse migrate(
             @PathVariable UUID id
@@ -119,6 +144,12 @@ public class TenantController {
     @Operation(
             summary = "unsuspend a tenant",
             description = "reactivates a suspended tenant."
+    )
+    @Audit(
+            action = "UNSUSPEND",
+            resource = "TENANT",
+            description = "Unsuspend a tenant",
+            entityId = "#id"
     )
     @PatchMapping("/{id}/unsuspend")
     public void unsuspend(
