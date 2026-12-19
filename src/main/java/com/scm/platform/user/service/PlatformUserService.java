@@ -81,19 +81,31 @@ public class PlatformUserService {
     )
     public PlatformUserResponse create(CreatePlatformUserRequest request) {
 
-        return create(request, true);
+        return create(request, true, false);
     }
 
 
+    /**
+     * Bootstrap-only path: system roles (e.g. SUPER_ADMIN) are assignable here
+     * because this is the grant flow {@link #requireAssignableRole} defers to.
+     * Never exposed on a controller.
+     */
     @Audit(
             action = "CREATE",
             resource = "PLATFORM_USER",
             description = "Create a platform user",
             entityId = "#result.id"
     )
-    public PlatformUserResponse create(
+    public PlatformUserResponse createSystemUser(CreatePlatformUserRequest request) {
+
+        return create(request, false, true);
+    }
+
+
+    private PlatformUserResponse create(
             CreatePlatformUserRequest request,
-            boolean sendCredentialsEmail
+            boolean sendCredentialsEmail,
+            boolean allowSystemRole
     ) {
 
         if (platformUserRepository.existsByEmail(request.getEmail())) {
@@ -109,7 +121,9 @@ public class PlatformUserService {
                 .lastName(request.getLastName())
                 .email(request.getEmail())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
-                .role(requireAssignableRole(request.getRoleId(), null))
+                .role(allowSystemRole
+                        ? platformRoleService.findById(request.getRoleId())
+                        : requireAssignableRole(request.getRoleId(), null))
                 .enabled(true)
                 .emailVerified(true)
                 .build();

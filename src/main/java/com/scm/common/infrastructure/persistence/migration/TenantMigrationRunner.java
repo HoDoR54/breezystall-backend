@@ -40,8 +40,15 @@ public class TenantMigrationRunner {
 
     private static final String MAINTENANCE_DATABASE = "postgres";
 
+    /**
+     * Database names are interpolated into DDL, so they are restricted to a
+     * plain identifier. Shared with {@code CreateTenantRequest} validation so
+     * unsafe names are rejected with a 400 before reaching this runner.
+     */
+    public static final String SAFE_DATABASE_NAME_PATTERN = "[A-Za-z_][A-Za-z0-9_]*";
+
     private static final Pattern SAFE_IDENTIFIER =
-            Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
+            Pattern.compile(SAFE_DATABASE_NAME_PATTERN);
 
     private final TenantDataSourceProperties properties;
 
@@ -196,8 +203,9 @@ public class TenantMigrationRunner {
 
     /**
      * The name is interpolated into DDL, so it is restricted to a plain
-     * identifier rather than escaped. Tenant names come from
-     * {@code CreateTenantRequest.databaseName}, which is unvalidated.
+     * identifier rather than escaped. {@code CreateTenantRequest} validates
+     * against the same pattern; this check remains as a backstop for names
+     * already stored in the master database.
      */
     private void requireSafeIdentifier(String databaseName) {
 

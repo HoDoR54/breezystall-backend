@@ -141,4 +141,23 @@ class TenantLifecycleIT extends AbstractPostgresIT {
         assertThat(duplicate.getBody().get("errorCode").asText())
                 .isEqualTo("TENANT_DATABASE_ALREADY_EXISTS");
     }
+
+    @Test
+    void tenantCreation_invalidDatabaseName_isRejected() {
+        String platformToken = platformAccessToken();
+        String suffix = uniqueSuffix();
+
+        ResponseEntity<JsonNode> invalid = exchange(
+                HttpMethod.POST, "/api/v1/platform/tenants",
+                Map.of(
+                        "name", "Bad Name " + suffix,
+                        "contactEmail", "c-" + suffix + "@example.com",
+                        "databaseName", "bad-name-" + suffix
+                ),
+                platformToken);
+
+        assertThat(invalid.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(invalid.getBody().get("errorCode").asText())
+                .isEqualTo("VALIDATION_ERROR");
+    }
 }

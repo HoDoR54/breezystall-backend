@@ -42,7 +42,7 @@ public class PlatformUserBootstrap implements BootstrapTask {
             request.setPassword(superAdminPassword);
             request.setRoleId(superAdmin.getId());
 
-            platformUserService.create(request, false);
+            platformUserService.createSystemUser(request);
         }
     }
 }
