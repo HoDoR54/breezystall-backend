@@ -16,7 +16,7 @@ description: Testing conventions for this repo — JUnit 5 + Mockito + AssertJ +
 Mirror `src/main/java` under `src/test/java`:
 
 ```
-src/test/java/com/scm/
+src/test/java/com/breezystall/
   common/infrastructure/security/jwt/JwtServiceTest.java
   platform/tenant/service/impl/TenantServiceImplTest.java
   platform/tenant/TenantLifecycleIT.java        # *IT = integration test
@@ -24,7 +24,7 @@ src/test/java/com/scm/
 ```
 
 - `*Test` — plain unit tests (no Spring context).
-- `*IT` — `@SpringBootTest` integration tests extending `AbstractPostgresIT` (`src/test/java/com/scm/`). Surefire is configured to include `*IT`, so `make test` / `./mvnw test` runs everything — there is no separate failsafe phase.
+- `*IT` — `@SpringBootTest` integration tests extending `AbstractPostgresIT` (`src/test/java/com/breezystall/`). Surefire is configured to include `*IT`, so `make test` / `./mvnw test` runs everything — there is no separate failsafe phase.
 
 ## Integration test base class
 
@@ -61,8 +61,8 @@ Priority coverage already in place: `TenantLifecycleIT` (provision → login →
 
 ## Rules
 
-- Tests must not depend on `../supply-chain-ops-infra` or the dev Postgres container — Testcontainers is self-contained. The infra compose stack is for `make run` only.
-- Never run tests against `supply-chain-master-db` (the dev database).
+- Tests must not depend on `../breezystall-infra` or the dev Postgres container — Testcontainers is self-contained. The infra compose stack is for `make run` only.
+- Never run tests against `breezystall-master-db` (the dev database).
 - All IT classes share one container and one cached Spring context — no shared mutable state between tests; use `uniqueSuffix()` for every tenant/db/user name you create.
 - If Docker is unavailable, unit tests still run; ITs should fail loudly, not silently skip, unless the user says otherwise.
 - Keep tests deterministic: no `Thread.sleep`, no reliance on token expiry timing (inject short expirations via test properties if needed).

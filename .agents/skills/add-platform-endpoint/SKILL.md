@@ -12,7 +12,7 @@ Find the closest existing feature and copy its structure — do not invent a new
 - Auth-style flows: `platform/auth/`
 - Read-only listing: `platform/rbac/` permission/role controllers
 
-Feature package layout (all under `src/main/java/com/scm/platform/<feature>/`):
+Feature package layout (all under `src/main/java/com/breezystall/platform/<feature>/`):
 `controller/`, `service/`, `repository/`, `mapper/`, `dto/`, `entity/` — mirror the reference exactly.
 
 ## 2. Entity

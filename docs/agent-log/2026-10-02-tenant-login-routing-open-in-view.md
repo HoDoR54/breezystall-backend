@@ -9,11 +9,11 @@
 Proof (PostgreSQL `log_line_prefix='%m [%p] db=%d '`, one login request):
 
 ```
-[69] db=supply-chain-master-db  BEGIN READ ONLY
-[69] db=supply-chain-master-db  select ... from tenants where slug='testing-2'
-[69] db=supply-chain-master-db  COMMIT
-[69] db=supply-chain-master-db  BEGIN READ ONLY
-[69] db=supply-chain-master-db  ERROR: relation "tenant_users" does not exist
+[69] db=breezystall-master-db  BEGIN READ ONLY
+[69] db=breezystall-master-db  select ... from tenants where slug='testing-2'
+[69] db=breezystall-master-db  COMMIT
+[69] db=breezystall-master-db  BEGIN READ ONLY
+[69] db=breezystall-master-db  ERROR: relation "tenant_users" does not exist
 ```
 
 Same backend PID (69) for both transactions. A diagnostic `getConnection()` taken through the routing `DataSource` **after** the context was set opened a *different* backend (111) on `testing_2` and saw `tenant_users`, proving the routing DataSource and the tenant pool were correct all along.
@@ -32,7 +32,7 @@ Tenant provisioning was unaffected because `TenantRootUserWriter.write` uses `RE
 Against an isolated PostgreSQL 17 instance (the host could not reach the Docker-published port; see below):
 - `./mvnw compile` passes.
 - Create tenant → `Tenant database migrated` → `tenant_users` present in `testing_2` with the root user.
-- `POST /api/v1/tenant/auth/login` → **200** with access token; PostgreSQL log shows the slug lookup on `supply-chain-master-db` (backend 138) and `tenant_users` / `tenant_role_permissions` on `testing_2` (backend 153) — different backends, correct databases.
+- `POST /api/v1/tenant/auth/login` → **200** with access token; PostgreSQL log shows the slug lookup on `breezystall-master-db` (backend 138) and `tenant_users` / `tenant_role_permissions` on `testing_2` (backend 153) — different backends, correct databases.
 - `GET /api/v1/tenant/auth/me`, `GET /api/v1/tenant/users` (JWT → tenant context → tenant DB) → 200.
 - `POST /api/v1/tenant/users` → 200; duplicate email → 409; platform `/tenants`, `/roles`, `/permissions`, `/settings`, `/audits`, `/health` → 200.
 - Suspend → login → 400, unsuspend → 200. Wrong password → 401 (no longer 500).
@@ -40,7 +40,7 @@ Against an isolated PostgreSQL 17 instance (the host could not reach the Docker-
 - Temporary diagnostic logging (routing decisions, context state, `current_database()` through the repository's DataSource) was removed after the diagnosis.
 
 ## Issues encountered
-- Environment, unrelated to the application: TCP payload from the host to Docker bridge containers is silently dropped (handshake succeeds, no response, nothing logged by Postgres). This breaks the app's connection to `supply-chain-postgres` on `localhost:5432` and needs root (`iptables`/`nftables` inspection) to diagnose. Worked around for verification by running PostgreSQL with `--network host` on port 5433 and pointing the app at `127.0.0.1:5433`.
+- Environment, unrelated to the application: TCP payload from the host to Docker bridge containers is silently dropped (handshake succeeds, no response, nothing logged by Postgres). This breaks the app's connection to `breezystall-postgres` on `localhost:5432` and needs root (`iptables`/`nftables` inspection) to diagnose. Worked around for verification by running PostgreSQL with `--network host` on port 5433 and pointing the app at `127.0.0.1:5433`.
 - Pre-existing, untouched: `GET /api/v1/platform/users` returns 500 because no such controller exists and `GlobalExceptionHandler` maps `NoResourceFoundException` to 500.
 
 ## Follow-up work

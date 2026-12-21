@@ -9,7 +9,7 @@
 
 - Whitelist `http://localhost:5173` for CORS.
 - Platform user endpoints: list all, get by id, update (incl. role), delete, suspend.
-- Rewrite `../scm-platform-admin-dashboard/BACKEND_API.md` covering user management, RBAC, and settings.
+- Rewrite `../breezystall-platform-admin-dashboard/BACKEND_API.md` covering user management, RBAC, and settings.
 
 ## Implementation decisions
 
@@ -25,13 +25,13 @@
 
 ## Files / components affected
 
-- `src/main/java/com/scm/common/infrastructure/security/config/CorsConfig.java` (new)
+- `src/main/java/com/breezystall/common/infrastructure/security/config/CorsConfig.java` (new)
 - `WebSecurityConfig`, `PlatformSecurityConfig`, `TenantSecurityConfig` (`.cors(...)`)
 - `platform/user/`: `PlatformUserController` (new), `PlatformUserService` (extended), `PlatformUserMapper` (new), `dto/req/UpdatePlatformUserRequest`, `dto/res/PlatformUserResponse` (new)
 - `platform/rbac/`: `PlatformPermissions`, `PlatformPermissionDefinitions` (4 new permissions)
-- `src/test/java/com/scm/platform/user/service/PlatformUserServiceTest.java` (new, 7 tests)
+- `src/test/java/com/breezystall/platform/user/service/PlatformUserServiceTest.java` (new, 7 tests)
 - `.env.example` (`APP_CORS_ALLOWED_ORIGINS`)
-- `AGENTS.md`; `../scm-platform-admin-dashboard/BACKEND_API.md` and its `AGENTS.md`
+- `AGENTS.md`; `../breezystall-platform-admin-dashboard/BACKEND_API.md` and its `AGENTS.md`
 
 ## Database / migration changes
 
@@ -49,8 +49,8 @@
 
 ## Issues encountered
 
-- First backend start accidentally ran against `dev-postgres` (wrong container) before `supply-chain-postgres` was started; Flyway applied the same master migrations there — harmless but noted.
-- Port 5432 conflict between `dev-postgres` and `supply-chain-postgres`; resolved by stopping `dev-postgres`.
+- First backend start accidentally ran against `dev-postgres` (wrong container) before `breezystall-postgres` was started; Flyway applied the same master migrations there — harmless but noted.
+- Port 5432 conflict between `dev-postgres` and `breezystall-postgres`; resolved by stopping `dev-postgres`.
 - Test compile failed: `id` is not on entity builders (inherited from `BaseEntity`) — set via `setId` after `build()`.
 
 ## Follow-up work

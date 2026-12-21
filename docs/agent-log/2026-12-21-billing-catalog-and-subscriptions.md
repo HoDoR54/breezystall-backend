@@ -14,7 +14,7 @@
 
 ## Implementation decisions
 
-- Single `com.scm.platform.billing` package (entity/repository/service/controller/dto/mapper/enums) — the five tables are one cohesive module.
+- Single `com.breezystall.platform.billing` package (entity/repository/service/controller/dto/mapper/enums) — the five tables are one cohesive module.
 - Entities use plain UUID columns (`planId`, `featureId`, `tenantId`, `planPriceId`) rather than JPA associations — matches the codebase's relation-free entity style; services resolve related rows explicitly.
 - `plan_features.config` is `Map<String,Object>` with `@JdbcTypeCode(SqlTypes.JSON)` on the jsonb column (same pattern as `PlatformAuditLog.metadata` but typed).
 - `tenant_subscriptions` keeps history rows; at most one open status (PENDING/TRIALING/ACTIVE/PAST_DUE) per tenant enforced in the service. Creating with `trialDays>0` (request override or plan default) → TRIALING + `trial_ends_at`; otherwise PENDING. `PUT .../status` to ACTIVE/PAST_DUE lazily sets the first billing period (now → +1 month/+1 year by price interval) and `started_at`; CANCELED/EXPIRED set `ended_at`.
@@ -45,7 +45,7 @@
 - `./mvnw compile` + `test-compile` clean.
 - Unit tests: 20/20 pass across the three new service test classes.
 - `PlatformBillingIT` (Testcontainers): 4/4 pass — seeded catalog, feature CRUD + 409, plan CRUD with nested prices/features + slug generation + update-replace + delete, subscription lifecycle (trial → duplicate 409 → activate period → cancel-at-end → immediate cancel → plan delete blocked), permission denied (403) + unauthenticated (401).
-- Full `./mvnw test` suite passes (all `com.scm.*` tests; `com.supplychain.*` surefire reports in `target/` are stale from a pre-rename run).
+- Full `./mvnw test` suite passes (all `com.breezystall.*` tests; `com.supplychain.*` surefire reports in `target/` are stale from a pre-rename run).
 
 ## Issues encountered
 

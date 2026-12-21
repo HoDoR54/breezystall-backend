@@ -63,7 +63,7 @@
 ## Follow-up work
 
 - Wire `createdBy`/`updatedBy` on `PlatformSetting` (and generally) once an auditor-aware helper exists.
-- `PlatformSettingBootstrap` (`platform/setting/bootstrap/`) currently seeds one test setting (`platform.name` = "Wyne Supply Chain"); guarded by `existsByKey`, so it never overwrites admin changes on restart. Remove or extend when real defaults are decided.
+- `PlatformSettingBootstrap` (`platform/setting/bootstrap/`) currently seeds one test setting (`platform.name` = "BreezyStall"); guarded by `existsByKey`, so it never overwrites admin changes on restart. Remove or extend when real defaults are decided.
 - No tenant-level settings yet (intentionally out of scope).
 
 ## Git commit

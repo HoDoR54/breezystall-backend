@@ -1,17 +1,17 @@
 # AGENTS.md
 
-Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant supply chain ops platform on PostgreSQL with master/tenant database split.
+Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant BreezyStall platform on PostgreSQL with master/tenant database split.
 
 ## Commands
 
 - Run app: `make run` (or `./mvnw spring-boot:run`) — requires `.env` (copy from `.env.example`; loaded via spring-dotenv)
 - Seed DB: `make db-seed` (runs app with `--seed`; `SeederRunner` is an `ApplicationRunner` gated on the `seed` option). Note: bootstrap tasks (RBAC, super admin) run on **every** startup via `BootstrapRunner` on `ApplicationReadyEvent` — seeding with `--seed` is separate.
-- Tests: `make test` (`./mvnw test`) runs unit `*Test` and integration `*IT` classes — ITs use a shared Testcontainers Postgres (see `write-tests` skill and `AbstractPostgresIT`); they need Docker but never touch the dev DB. Dev DB: `supply-chain-master-db` on the `supply-chain-postgres` container from `../supply-chain-ops-infra/docker-compose.yml` (localhost:5432).
+- Tests: `make test` (`./mvnw test`) runs unit `*Test` and integration `*IT` classes — ITs use a shared Testcontainers Postgres (see `write-tests` skill and `AbstractPostgresIT`); they need Docker but never touch the dev DB. Dev DB: `breezystall-master-db` on the `breezystall-postgres` container from `../breezystall-infra/docker-compose.yml` (localhost:5432).
 - Compile check: `./mvnw compile`
 
 ## Architecture
 
-- Base package `com.scm`, entrypoint `ScmBackendApplication` (`@EnableScheduling`). Modules: `common` (shared infra + shared web/exception/util), `platform` (master-DB APIs: auth, rbac, tenant, user, audit, billing), `health`, and `tenant` (tenant-side code: `rbac`, `user`, `auth`, `provisioning`).
+- Base package `com.breezystall`, entrypoint `BreezyStallBackendApplication` (`@EnableScheduling`). Modules: `common` (shared infra + shared web/exception/util), `platform` (master-DB APIs: auth, rbac, tenant, user, audit, billing), `health`, and `tenant` (tenant-side code: `rbac`, `user`, `auth`, `provisioning`).
 - **Multi-tenancy**: a single `@Primary` `TenantRoutingDataSource` (extends `AbstractRoutingDataSource`) is the only Spring `DataSource`; JPA auto-config builds one EMF/TransactionManager on it. `determineTargetDataSource()` is overridden: if `TenantContextHolder.getContext() == null` → platform (master) datasource, else `TenantDataSourceProvider` builds/caches a per-tenant Hikari pool (`ConcurrentHashMap<UUID, HikariDataSource>`, JDBC URL from `tenant.datasource.*` + tenant's `databaseName`).
 - **Tenant context is resolved from the JWT `tenantId` claim, not an HTTP header.** `TenantFilter` (skips `/api/v1/auth/**` and `/api/v1/platform/**`) calls `TenantResolver` → `TenantLookupService` (impl in `platform/tenant/adapter/`) which loads the `Tenant` from the master DB, rejects non-ACTIVE tenants, and sets `TenantContextHolder` (ThreadLocal, cleared in `finally`). Platform requests run with no context → master DB.
 - **No separate repository/EMF packages for tenant DB** — routing is per-connection via the ThreadLocal. Adding tenant-DB entities requires the request to carry a tenant JWT; master-DB repositories work only because platform paths skip the tenant filter.

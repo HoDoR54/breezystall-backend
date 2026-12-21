@@ -36,7 +36,7 @@
 
 ## Database / migration changes
 
-- None in repo. Operationally: dev DB is `supply-chain-master-db` on the `supply-chain-postgres` container from `../supply-chain-ops-infra` (already provisioned, migrations V1–V6 applied).
+- None in repo. Operationally: dev DB is `breezystall-master-db` on the `breezystall-postgres` container from `../breezystall-infra` (already provisioned, migrations V1–V6 applied).
 
 ## Permissions / security changes
 
@@ -49,7 +49,7 @@
 
 ## Issues encountered
 
-- Resolved: `dev-postgres` stopped; `supply-chain-postgres` owns 5432. Note `dev-postgres` still exists (stopped) for the other projects that use it.
+- Resolved: `dev-postgres` stopped; `breezystall-postgres` owns 5432. Note `dev-postgres` still exists (stopped) for the other projects that use it.
 - Resolved: per-class `@Container` broke the second IT class (cached context → dead port); switched to a JVM-wide static container.
 
 ## Follow-up work

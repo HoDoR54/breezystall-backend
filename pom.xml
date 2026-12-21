@@ -13,12 +13,12 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.scm</groupId>
-    <artifactId>scm-backend</artifactId>
+    <groupId>com.breezystall</groupId>
+    <artifactId>breezystall-backend</artifactId>
     <version>1.0.0</version>
 
-    <name>scm-backend</name>
-    <description>SCM Backend</description>
+    <name>breezystall-backend</name>
+    <description>BreezyStall Backend</description>
 
     <properties>
         <java.version>21</java.version>
