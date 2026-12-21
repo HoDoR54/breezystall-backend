@@ -1,10 +1,12 @@
 package com.scm.platform.rbac.service;
 
 import com.scm.common.infrastructure.audit.Audit;
+import com.scm.common.shared.exception.BadRequestException;
 import com.scm.common.shared.exception.ResourceNotFoundException;
 import com.scm.platform.rbac.dto.req.CreatePlatformRoleRequest;
 import com.scm.platform.rbac.dto.req.GrantAllPermissionsRequest;
 import com.scm.platform.rbac.dto.req.GrantPermissionRequest;
+import com.scm.platform.rbac.dto.req.UpdateRolePermissionsRequest;
 import com.scm.platform.rbac.entity.PlatformPermission;
 import com.scm.platform.rbac.entity.PlatformRole;
 import com.scm.platform.rbac.entity.PlatformRolePermission;
@@ -14,9 +16,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -163,6 +167,94 @@ public class PlatformRolePermissionService {
                 .findByRoleAndPermission(role, permission)
                 .ifPresent(rolePermissionRepository::delete);
     }
+
+    @Transactional
+    @Audit(
+            action = "SYNC",
+            resource = "PLATFORM_ROLE_PERMISSION",
+            description = "Sync permissions for a platform role",
+            entityId = "#roleId"
+    )
+    public Set<String> syncPermissions(
+            UUID roleId,
+            UpdateRolePermissionsRequest request
+    ) {
+
+        PlatformRole role =
+                roleService.findById(roleId);
+
+
+        List<UUID> permissionIds =
+                request.permissionIds() == null
+                        ? List.of()
+                        : request.permissionIds();
+
+
+        Set<UUID> requestedIds =
+                new LinkedHashSet<>(permissionIds);
+
+
+        List<PlatformPermission> targetPermissions =
+                permissionRepository.findAllById(requestedIds);
+
+
+        if (targetPermissions.size() != requestedIds.size()) {
+            throw new BadRequestException(
+                    "One or more permission ids are invalid",
+                    "INVALID_PERMISSION_IDS"
+            );
+        }
+
+
+        Set<UUID> targetIdSet =
+                targetPermissions.stream()
+                        .map(PlatformPermission::getId)
+                        .collect(Collectors.toSet());
+
+
+        List<PlatformRolePermission> current =
+                rolePermissionRepository.findByRoleId(roleId);
+
+
+        for (PlatformRolePermission rolePermission : current) {
+
+            if (!targetIdSet.contains(
+                    rolePermission.getPermission().getId()
+            )) {
+                rolePermissionRepository.delete(rolePermission);
+            }
+        }
+
+
+        Set<UUID> currentIdSet =
+                current.stream()
+                        .map(rp -> rp.getPermission().getId())
+                        .collect(Collectors.toSet());
+
+
+        for (PlatformPermission permission : targetPermissions) {
+
+            if (currentIdSet.contains(permission.getId())) {
+                continue;
+            }
+
+
+            save(
+                    PlatformRolePermission.builder()
+                            .role(role)
+                            .permission(permission)
+                            .build()
+            );
+        }
+
+
+        return targetPermissions.stream()
+                .map(permission ->
+                        permission.getResource() + ":" + permission.getAction()
+                )
+                .collect(Collectors.toSet());
+    }
+
 
     @Transactional
     public PlatformRole createWithPermissions(

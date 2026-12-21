@@ -20,7 +20,7 @@ public class RequirePermissionAuthorizationManager implements AuthorizationManag
             return null;
         }
 
-        boolean granted = hasPermission(authentication.get(), requirePermission.value());
+        boolean granted = hasPermissions(authentication.get(), requirePermission.value());
         return new AuthorizationDecision(granted);
     }
 
@@ -39,15 +39,22 @@ public class RequirePermissionAuthorizationManager implements AuthorizationManag
         return AnnotatedElementUtils.findMergedAnnotation(targetClass, RequirePermission.class);
     }
 
-    private boolean hasPermission(Authentication authentication, String requiredPermission) {
+    private boolean hasPermissions(Authentication authentication, String[] requiredPermissions) {
         if (authentication == null || !authentication.isAuthenticated()) {
             return false;
         }
-        for (GrantedAuthority authority : authentication.getAuthorities()) {
-            if (requiredPermission.equals(authority.getAuthority())) {
-                return true;
+        for (String requiredPermission : requiredPermissions) {
+            boolean found = false;
+            for (GrantedAuthority authority : authentication.getAuthorities()) {
+                if (requiredPermission.equals(authority.getAuthority())) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                return false;
             }
         }
-        return false;
+        return true;
     }
 }

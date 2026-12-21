@@ -11,6 +11,7 @@ import com.scm.platform.rbac.dto.req.CreatePlatformRoleRequest;
 import com.scm.platform.rbac.dto.req.GrantAllPermissionsRequest;
 import com.scm.platform.rbac.dto.req.GrantPermissionRequest;
 import com.scm.platform.rbac.dto.req.UpdatePlatformRoleRequest;
+import com.scm.platform.rbac.dto.req.UpdateRolePermissionsRequest;
 import com.scm.platform.rbac.dto.res.PlatformRoleResponse;
 import com.scm.platform.rbac.mapper.PlatformRoleMapper;
 import com.scm.platform.rbac.service.PlatformRolePermissionService;
@@ -34,7 +35,10 @@ public class PlatformRoleController {
     private final PlatformRoleMapper roleMapper;
 
 
-    @RequirePermission(PlatformPermissions.ROLE_CREATE)
+    @RequirePermission({
+            PlatformPermissions.ROLE_CREATE,
+            PlatformPermissions.ROLE_MANAGE_PERMISSIONS
+    })
     @Operation(
             summary = "create a role",
             description = "creates a new platform role. Optionally accepts a 'permissionIds' " +
@@ -90,7 +94,10 @@ public class PlatformRoleController {
     }
 
 
-    @RequirePermission(PlatformPermissions.ROLE_UPDATE)
+    @RequirePermission({
+            PlatformPermissions.ROLE_UPDATE,
+            PlatformPermissions.ROLE_MANAGE_PERMISSIONS
+    })
     @Operation(
             summary = "update a role",
             description = "updates an existing, non-system role."
@@ -130,6 +137,28 @@ public class PlatformRoleController {
     ) {
 
         roleService.delete(id);
+    }
+
+
+    @RequirePermission(PlatformPermissions.ROLE_MANAGE_PERMISSIONS)
+    @Operation(
+            summary = "sync role permissions",
+            description = "replaces the role's permission set with the provided permission ids. " +
+                    "Returns the resulting resource:action permission keys."
+    )
+    @Audit(
+            action = "SYNC",
+            resource = "PLATFORM_ROLE_PERMISSION",
+            description = "Sync permissions for a platform role",
+            entityId = "#id"
+    )
+    @PutMapping("/{id}/permissions")
+    public Set<String> syncPermissions(
+            @PathVariable UUID id,
+            @RequestBody UpdateRolePermissionsRequest request
+    ) {
+
+        return rolePermissionService.syncPermissions(id, request);
     }
 
 

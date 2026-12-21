@@ -23,6 +23,8 @@ public interface PlatformRolePermissionRepository extends JpaRepository<Platform
             PlatformPermission permission
     );
 
+    List<PlatformRolePermission> findByRoleId(UUID roleId);
+
     void deleteByRoleId(UUID roleId);
 
     @Query("""
