@@ -53,6 +53,48 @@ class TenantLifecycleIT extends AbstractPostgresIT {
                 null, platformToken);
         assertThat(migrateMissing.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
 
+        // ---- migration status + history ------------------------------------
+        // The tenant response embeds a migration summary; a freshly migrated
+        // database is UP_TO_DATE with nothing behind.
+        ResponseEntity<JsonNode> tenantDetail = exchange(
+                HttpMethod.GET, "/api/v1/platform/tenants/" + tenantId, null, platformToken);
+        assertThat(tenantDetail.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode migration = tenantDetail.getBody().get("data").get("migration");
+        assertThat(migration.get("state").asText()).isEqualTo("UP_TO_DATE");
+        assertThat(migration.get("behindBy").asInt()).isZero();
+        assertThat(migration.get("lastMigrationId").asText()).isEqualTo("4");
+        assertThat(migration.get("lastMigratedAt").isNull()).isFalse();
+
+        // The migrations endpoint lists every tenant migration as applied.
+        ResponseEntity<JsonNode> migrations = exchange(
+                HttpMethod.GET, "/api/v1/platform/tenants/" + tenantId + "/migrations",
+                null, platformToken);
+        assertThat(migrations.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode migrationList = migrations.getBody().get("data");
+        assertThat(migrationList).hasSize(4);
+        for (JsonNode entry : migrationList) {
+            assertThat(entry.get("state").asText()).isEqualTo("SUCCESS");
+            assertThat(entry.get("installedOn").isNull()).isFalse();
+        }
+
+        ResponseEntity<JsonNode> migrationsMissing = exchange(
+                HttpMethod.GET,
+                "/api/v1/platform/tenants/" + UUID.randomUUID() + "/migrations",
+                null, platformToken);
+        assertThat(migrationsMissing.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+
+        // The catalog endpoint lists the migration scripts on the classpath —
+        // no tenant database involved.
+        ResponseEntity<JsonNode> catalog = exchange(
+                HttpMethod.GET, "/api/v1/platform/tenants/migrations",
+                null, platformToken);
+        assertThat(catalog.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode catalogList = catalog.getBody().get("data");
+        assertThat(catalogList).hasSize(4);
+        assertThat(catalogList.get(0).get("version").asText()).isEqualTo("1");
+        assertThat(catalogList.get(0).get("script").asText())
+                .startsWith("V1__").endsWith(".sql");
+
         // ---- tenant login (proves tenant DB routing + migrations) ---------
         String tenantToken = tenantAccessToken(slug, contactEmail, temporaryPassword);
         assertThat(tenantToken).isNotBlank();

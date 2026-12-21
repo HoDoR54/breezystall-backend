@@ -4,6 +4,7 @@ import com.scm.common.infrastructure.persistence.datasource.TenantDataSourceProp
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.MigrationInfoService;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.ClassUtils;
@@ -62,14 +63,30 @@ public class TenantMigrationRunner {
 
         createDatabaseIfAbsent(databaseName);
 
-        Flyway.configure()
+        flyway(databaseName).migrate();
+
+        log.info("Tenant database migrated: {}", databaseName);
+    }
+
+    /**
+     * Read-only view of the tenant database's migration state. Unlike
+     * {@link #migrate} this never creates the database — callers get a
+     * connection failure when it does not exist.
+     */
+    public MigrationInfoService info(String databaseName) {
+
+        requireSafeIdentifier(databaseName);
+
+        return flyway(databaseName).info();
+    }
+
+    private Flyway flyway(String databaseName) {
+
+        return Flyway.configure()
                 .dataSource(tenantDataSource(databaseName))
                 .locations(TENANT_MIGRATION_LOCATION)
                 .baselineOnMigrate(true)
-                .load()
-                .migrate();
-
-        log.info("Tenant database migrated: {}", databaseName);
+                .load();
     }
 
     private SimpleDriverDataSource tenantDataSource(String databaseName) {

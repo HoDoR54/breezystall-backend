@@ -93,6 +93,13 @@ public final class PlatformPermissionDefinitions {
                     "Allows running tenant database migrations."
             );
 
+    public static final PermissionDefinition TENANT_MIGRATION_READ =
+            new PermissionDefinition(
+                    "tenant_migration",
+                    "read",
+                    "Allows viewing tenant database migration status and history."
+            );
+
 
     public static final PermissionDefinition SETTING_READ =
             new PermissionDefinition(
@@ -168,6 +175,7 @@ public final class PlatformPermissionDefinitions {
             TENANT_UPDATE,
             TENANT_SUSPEND,
             TENANT_MIGRATE,
+            TENANT_MIGRATION_READ,
 
             SETTING_READ,
             SETTING_UPDATE,

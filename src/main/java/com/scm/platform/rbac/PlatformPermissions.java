@@ -51,6 +51,9 @@ public final class PlatformPermissions {
     public static final String TENANT_MIGRATE =
             TENANT + ":migrate";
 
+    public static final String TENANT_MIGRATION_READ =
+            "tenant_migration:read";
+
 
     public static final String SETTING_READ =
             SETTING + ":read";

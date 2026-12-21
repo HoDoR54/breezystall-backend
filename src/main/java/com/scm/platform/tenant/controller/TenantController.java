@@ -8,7 +8,9 @@ import com.scm.common.shared.web.pagination.PageResponseDto;
 import com.scm.platform.rbac.PlatformPermissions;
 import com.scm.platform.tenant.dto.req.CreateTenantRequest;
 import com.scm.platform.tenant.dto.req.UpdateTenantRequest;
+import com.scm.platform.tenant.dto.res.MigrationCatalogEntry;
 import com.scm.platform.tenant.dto.res.TenantCreatedResponse;
+import com.scm.platform.tenant.dto.res.TenantMigrationResponse;
 import com.scm.platform.tenant.dto.res.TenantResponse;
 import com.scm.platform.tenant.service.TenantService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -17,6 +19,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -76,6 +79,32 @@ public class TenantController {
     ) {
 
         return tenantService.getById(id);
+    }
+
+
+    @RequirePermission(PlatformPermissions.TENANT_MIGRATION_READ)
+    @Operation(
+            summary = "list tenant migration catalog",
+            description = "returns the tenant schema migrations defined on the classpath, without per-database state."
+    )
+    @GetMapping("/migrations")
+    public List<MigrationCatalogEntry> migrationCatalog() {
+
+        return tenantService.getMigrationCatalog();
+    }
+
+
+    @RequirePermission(PlatformPermissions.TENANT_MIGRATION_READ)
+    @Operation(
+            summary = "list tenant database migrations",
+            description = "returns the Flyway migrations of the tenant database with their applied state."
+    )
+    @GetMapping("/{id}/migrations")
+    public List<TenantMigrationResponse> migrations(
+            @PathVariable UUID id
+    ) {
+
+        return tenantService.getMigrations(id);
     }
 
 

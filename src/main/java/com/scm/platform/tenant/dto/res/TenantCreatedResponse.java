@@ -29,6 +29,8 @@ public record TenantCreatedResponse(
 
         LocalDateTime updatedAt,
 
+        TenantMigrationStatus migration,
+
         RootUserResponse rootUser
 ) {
 

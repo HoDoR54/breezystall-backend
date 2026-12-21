@@ -10,12 +10,15 @@ import com.scm.common.shared.web.pagination.PageRequestDto;
 import com.scm.common.shared.web.pagination.PageResponseDto;
 import com.scm.platform.tenant.dto.req.CreateTenantRequest;
 import com.scm.platform.tenant.dto.req.UpdateTenantRequest;
+import com.scm.platform.tenant.dto.res.MigrationCatalogEntry;
 import com.scm.platform.tenant.dto.res.TenantCreatedResponse;
+import com.scm.platform.tenant.dto.res.TenantMigrationResponse;
 import com.scm.platform.tenant.dto.res.TenantResponse;
 import com.scm.platform.tenant.entity.Tenant;
 import com.scm.platform.tenant.enums.TenantStatus;
 import com.scm.platform.tenant.mapper.TenantMapper;
 import com.scm.platform.tenant.repository.TenantRepository;
+import com.scm.platform.tenant.service.TenantMigrationService;
 import com.scm.platform.tenant.service.TenantService;
 import com.scm.tenant.provisioning.ProvisionedRootUser;
 import com.scm.tenant.provisioning.TenantRootUserProvisioner;
@@ -26,6 +29,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -37,6 +41,7 @@ public class TenantServiceImpl implements TenantService {
     private final TenantMapper tenantMapper;
     private final TenantRootUserProvisioner tenantRootUserProvisioner;
     private final TenantMigrationRunner tenantMigrationRunner;
+    private final TenantMigrationService tenantMigrationService;
     private final TenantDataSourceProvider tenantDataSourceProvider;
 
 
@@ -94,7 +99,11 @@ public class TenantServiceImpl implements TenantService {
             ProvisionedRootUser rootUser =
                     tenantRootUserProvisioner.provision(saved);
 
-            return tenantMapper.toCreatedResponse(saved, rootUser);
+            return tenantMapper.toCreatedResponse(
+                    saved,
+                    rootUser,
+                    tenantMigrationService.status(saved.getDatabaseName())
+            );
         } catch (RuntimeException ex) {
             compensateFailedProvisioning(
                     request.getDatabaseName(),
@@ -128,8 +137,11 @@ public class TenantServiceImpl implements TenantService {
     @Transactional(readOnly = true)
     public TenantResponse getById(UUID tenantId) {
 
+        Tenant tenant = findTenant(tenantId);
+
         return tenantMapper.toResponse(
-                findTenant(tenantId)
+                tenant,
+                tenantMigrationService.status(tenant.getDatabaseName())
         );
     }
 
@@ -155,7 +167,7 @@ public class TenantServiceImpl implements TenantService {
 
         return PageMapper.from(
                 tenantRepository.findAll(pageable)
-                        .map(tenantMapper::toResponse)
+                        .map(this::toResponse)
         );
     }
 
@@ -180,7 +192,7 @@ public class TenantServiceImpl implements TenantService {
         tenant.setContactPhone(request.getContactPhone());
 
 
-        return tenantMapper.toResponse(
+        return toResponse(
                 tenantRepository.save(tenant)
         );
     }
@@ -238,7 +250,34 @@ public class TenantServiceImpl implements TenantService {
         // Flyway is idempotent — already-current databases are a no-op.
         tenantMigrationRunner.migrate(tenant.getDatabaseName());
 
-        return tenantMapper.toResponse(tenant);
+        return toResponse(tenant);
+    }
+
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TenantMigrationResponse> getMigrations(UUID tenantId) {
+
+        Tenant tenant = findTenant(tenantId);
+
+        return tenantMigrationService.migrations(tenant.getDatabaseName());
+    }
+
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<MigrationCatalogEntry> getMigrationCatalog() {
+
+        return tenantMigrationService.catalog();
+    }
+
+
+    private TenantResponse toResponse(Tenant tenant) {
+
+        return tenantMapper.toResponse(
+                tenant,
+                tenantMigrationService.status(tenant.getDatabaseName())
+        );
     }
 
 

@@ -3,11 +3,14 @@ package com.scm.platform.tenant.service.impl;
 import com.scm.common.infrastructure.persistence.datasource.TenantDataSourceProvider;
 import com.scm.common.infrastructure.persistence.migration.TenantMigrationRunner;
 import com.scm.platform.tenant.dto.req.CreateTenantRequest;
+import com.scm.platform.tenant.dto.res.TenantMigrationResponse;
+import com.scm.platform.tenant.dto.res.TenantMigrationStatus;
 import com.scm.platform.tenant.dto.res.TenantResponse;
 import com.scm.platform.tenant.entity.Tenant;
 import com.scm.platform.tenant.enums.TenantStatus;
 import com.scm.platform.tenant.mapper.TenantMapper;
 import com.scm.platform.tenant.repository.TenantRepository;
+import com.scm.platform.tenant.service.TenantMigrationService;
 import com.scm.tenant.provisioning.ProvisionedRootUser;
 import com.scm.tenant.provisioning.TenantRootUserProvisioner;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +26,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -41,6 +45,9 @@ class TenantServiceImplTest {
 
     @Mock
     private TenantMigrationRunner tenantMigrationRunner;
+
+    @Mock
+    private TenantMigrationService tenantMigrationService;
 
     @Mock
     private TenantDataSourceProvider tenantDataSourceProvider;
@@ -165,12 +172,47 @@ class TenantServiceImplTest {
 
         when(tenantRepository.findById(tenantId))
                 .thenReturn(Optional.of(tenant));
-        when(tenantMapper.toResponse(tenant))
+        when(tenantMapper.toResponse(eq(tenant), any()))
                 .thenReturn(response);
 
         assertThat(tenantService.migrate(tenantId)).isSameAs(response);
 
         verify(tenantMigrationRunner).migrate("tenant_test_1");
+    }
+
+    @Test
+    void getByIdPassesMigrationStatusToMapper() {
+
+        UUID tenantId = UUID.randomUUID();
+        tenant.setId(tenantId);
+
+        TenantMigrationStatus status = TenantMigrationStatus.builder().build();
+        TenantResponse response = org.mockito.Mockito.mock(TenantResponse.class);
+
+        when(tenantRepository.findById(tenantId))
+                .thenReturn(Optional.of(tenant));
+        when(tenantMigrationService.status("tenant_test_1"))
+                .thenReturn(status);
+        when(tenantMapper.toResponse(tenant, status))
+                .thenReturn(response);
+
+        assertThat(tenantService.getById(tenantId)).isSameAs(response);
+    }
+
+    @Test
+    void getMigrationsDelegatesToMigrationService() {
+
+        UUID tenantId = UUID.randomUUID();
+        tenant.setId(tenantId);
+
+        java.util.List<TenantMigrationResponse> migrations = java.util.List.of();
+
+        when(tenantRepository.findById(tenantId))
+                .thenReturn(Optional.of(tenant));
+        when(tenantMigrationService.migrations("tenant_test_1"))
+                .thenReturn(migrations);
+
+        assertThat(tenantService.getMigrations(tenantId)).isSameAs(migrations);
     }
 
     @Test
