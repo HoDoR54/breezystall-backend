@@ -159,6 +159,86 @@ public final class PlatformPermissionDefinitions {
             );
 
 
+    public static final PermissionDefinition PLAN_CREATE =
+            new PermissionDefinition(
+                    "plan",
+                    "create",
+                    "Allows creating subscription plans."
+            );
+
+    public static final PermissionDefinition PLAN_READ =
+            new PermissionDefinition(
+                    "plan",
+                    "read",
+                    "Allows viewing subscription plans."
+            );
+
+    public static final PermissionDefinition PLAN_UPDATE =
+            new PermissionDefinition(
+                    "plan",
+                    "update",
+                    "Allows updating subscription plans."
+            );
+
+    public static final PermissionDefinition PLAN_DELETE =
+            new PermissionDefinition(
+                    "plan",
+                    "delete",
+                    "Allows deleting subscription plans."
+            );
+
+
+    public static final PermissionDefinition FEATURE_CREATE =
+            new PermissionDefinition(
+                    "feature",
+                    "create",
+                    "Allows creating billing features."
+            );
+
+    public static final PermissionDefinition FEATURE_READ =
+            new PermissionDefinition(
+                    "feature",
+                    "read",
+                    "Allows viewing billing features."
+            );
+
+    public static final PermissionDefinition FEATURE_UPDATE =
+            new PermissionDefinition(
+                    "feature",
+                    "update",
+                    "Allows updating billing features."
+            );
+
+    public static final PermissionDefinition FEATURE_DELETE =
+            new PermissionDefinition(
+                    "feature",
+                    "delete",
+                    "Allows deleting billing features."
+            );
+
+
+    public static final PermissionDefinition SUBSCRIPTION_READ =
+            new PermissionDefinition(
+                    "subscription",
+                    "read",
+                    "Allows viewing tenant subscriptions."
+            );
+
+    public static final PermissionDefinition SUBSCRIPTION_CREATE =
+            new PermissionDefinition(
+                    "subscription",
+                    "create",
+                    "Allows assigning subscription plans to tenants."
+            );
+
+    public static final PermissionDefinition SUBSCRIPTION_UPDATE =
+            new PermissionDefinition(
+                    "subscription",
+                    "update",
+                    "Allows updating tenant subscription status and cancellation."
+            );
+
+
     public static final List<PermissionDefinition> ALL = List.of(
             ROLE_CREATE,
             ROLE_READ,
@@ -185,6 +265,20 @@ public final class PlatformPermissionDefinitions {
             PLATFORM_USER_READ,
             PLATFORM_USER_UPDATE,
             PLATFORM_USER_SUSPEND,
-            PLATFORM_USER_DELETE
+            PLATFORM_USER_DELETE,
+
+            PLAN_CREATE,
+            PLAN_READ,
+            PLAN_UPDATE,
+            PLAN_DELETE,
+
+            FEATURE_CREATE,
+            FEATURE_READ,
+            FEATURE_UPDATE,
+            FEATURE_DELETE,
+
+            SUBSCRIPTION_READ,
+            SUBSCRIPTION_CREATE,
+            SUBSCRIPTION_UPDATE
     );
 }

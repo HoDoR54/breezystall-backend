@@ -10,6 +10,9 @@ public final class PlatformPermissions {
     private static final String TENANT = "tenant";
     private static final String SETTING = "platform_setting";
     private static final String PLATFORM_USER = "platform_user";
+    private static final String PLAN = "plan";
+    private static final String FEATURE = "feature";
+    private static final String SUBSCRIPTION = "subscription";
 
 
     public static final String ROLE_CREATE =
@@ -79,4 +82,40 @@ public final class PlatformPermissions {
 
     public static final String PLATFORM_USER_DELETE =
             PLATFORM_USER + ":delete";
+
+
+    public static final String PLAN_CREATE =
+            PLAN + ":create";
+
+    public static final String PLAN_READ =
+            PLAN + ":read";
+
+    public static final String PLAN_UPDATE =
+            PLAN + ":update";
+
+    public static final String PLAN_DELETE =
+            PLAN + ":delete";
+
+
+    public static final String FEATURE_CREATE =
+            FEATURE + ":create";
+
+    public static final String FEATURE_READ =
+            FEATURE + ":read";
+
+    public static final String FEATURE_UPDATE =
+            FEATURE + ":update";
+
+    public static final String FEATURE_DELETE =
+            FEATURE + ":delete";
+
+
+    public static final String SUBSCRIPTION_READ =
+            SUBSCRIPTION + ":read";
+
+    public static final String SUBSCRIPTION_CREATE =
+            SUBSCRIPTION + ":create";
+
+    public static final String SUBSCRIPTION_UPDATE =
+            SUBSCRIPTION + ":update";
 }
