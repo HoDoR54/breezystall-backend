@@ -51,7 +51,7 @@
 
 - MapStruct multi-source ambiguity (`id`, `planId`, `status`, timestamps) — fixed with explicit `source` on every target in `SubscriptionMapper`/`PlanMapper.toFeatureResponse`.
 - Derived `deleteByPlanId` + reinsert unique violation (see decisions).
-- Discovered pre-existing limitation: `platform_audit_logs.description` VARCHAR(255) overflows when `AuditAspect` appends long exception messages on failure — audit insert fails (swallowed, request unaffected). Logged in AGENTS.md known gaps.
+- Discovered pre-existing limitation: `platform_audit_logs.description` VARCHAR(255) overflowed when `AuditAspect` appended long exception messages — fixed same day via V8 (`description` → TEXT) + entity `columnDefinition`.
 
 ## Follow-up work
 

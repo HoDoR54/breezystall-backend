@@ -37,6 +37,7 @@ public class PlatformAuditLog extends BaseEntity {
     private UUID entityId;
 
 
+    @Column(columnDefinition = "TEXT")
     private String description;
 
 
