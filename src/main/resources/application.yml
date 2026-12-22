@@ -53,3 +53,10 @@ tenant:
     idle-timeout-ms: 300000
     max-lifetime-ms: 1800000
     connection-timeout-ms: 30000
+r2:
+  account-id: ${R2_ACCOUNT_ID}
+  access-key-id: ${R2_ACCESS_KEY_ID}
+  secret-access-key: ${R2_SECRET_ACCESS_KEY}
+  bucket-name: ${R2_BUCKET_NAME}
+  public-base-url: ${R2_PUBLIC_BASE_URL:}
+  region: ${R2_REGION:auto}
