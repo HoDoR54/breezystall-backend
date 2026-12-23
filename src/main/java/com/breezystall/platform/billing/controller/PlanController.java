@@ -91,6 +91,52 @@ public class PlanController {
     }
 
 
+    @RequirePermission(PlatformPermissions.PLAN_UPDATE)
+    @Operation(summary = "activate a plan", description = "marks the plan as active.")
+    @Audit(
+            action = "UPDATE",
+            resource = "PLAN",
+            description = "Activate a subscription plan",
+            entityId = "#id"
+    )
+    @PostMapping("/{id}/activate")
+    public PlanResponse activate(@PathVariable UUID id) {
+        return planService.activate(id);
+    }
+
+
+    @RequirePermission(PlatformPermissions.PLAN_UPDATE)
+    @Operation(summary = "deactivate a plan", description = "marks the plan as inactive.")
+    @Audit(
+            action = "UPDATE",
+            resource = "PLAN",
+            description = "Deactivate a subscription plan",
+            entityId = "#id"
+    )
+    @PostMapping("/{id}/deactivate")
+    public PlanResponse deactivate(@PathVariable UUID id) {
+        return planService.deactivate(id);
+    }
+
+
+    @RequirePermission(PlatformPermissions.PLAN_UPDATE)
+    @Operation(
+            summary = "toggle plan recommendation",
+            description = "flips the recommended flag. Recommending a plan clears the "
+                    + "flag on every other plan."
+    )
+    @Audit(
+            action = "UPDATE",
+            resource = "PLAN",
+            description = "Toggle the recommended flag on a subscription plan",
+            entityId = "#id"
+    )
+    @PostMapping("/{id}/toggle-recommended")
+    public PlanResponse toggleRecommended(@PathVariable UUID id) {
+        return planService.toggleRecommended(id);
+    }
+
+
     @RequirePermission(PlatformPermissions.PLAN_DELETE)
     @Operation(summary = "delete a plan", description = "deletes a plan not used by any subscription.")
     @Audit(

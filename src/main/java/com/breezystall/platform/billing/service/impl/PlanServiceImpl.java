@@ -75,6 +75,11 @@ public class PlanServiceImpl implements PlanService {
         validatePrices(request.getPrices());
         validateFeatures(request.getFeatures());
 
+        boolean recommended = Boolean.TRUE.equals(request.getIsRecommended());
+        if (recommended) {
+            planRepository.clearAllRecommended();
+        }
+
         Plan plan = planRepository.save(Plan.builder()
                 .slug(slug)
                 .name(request.getName())
@@ -82,6 +87,7 @@ public class PlanServiceImpl implements PlanService {
                 .trialDays(request.getTrialDays())
                 .active(request.getActive() == null || request.getActive())
                 .sortOrder(request.getSortOrder() == null ? 0 : request.getSortOrder())
+                .isRecommended(recommended)
                 .build());
 
         savePrices(plan.getId(), request.getPrices());
@@ -147,6 +153,12 @@ public class PlanServiceImpl implements PlanService {
         if (request.getSortOrder() != null) {
             plan.setSortOrder(request.getSortOrder());
         }
+        if (request.getIsRecommended() != null) {
+            if (request.getIsRecommended()) {
+                planRepository.clearRecommendedExcept(plan.getId());
+            }
+            plan.setRecommended(request.getIsRecommended());
+        }
 
         planRepository.save(plan);
 
@@ -155,6 +167,64 @@ public class PlanServiceImpl implements PlanService {
         planFeatureRepository.deleteByPlanId(plan.getId());
         savePrices(plan.getId(), request.getPrices());
         saveFeatures(plan.getId(), request.getFeatures());
+
+        return toResponse(plan);
+    }
+
+
+    @Override
+    @Audit(
+            action = "UPDATE",
+            resource = "PLAN",
+            description = "Activate a subscription plan",
+            entityId = "#id"
+    )
+    public PlanResponse activate(UUID id) {
+
+        Plan plan = findPlan(id);
+        plan.setActive(true);
+        planRepository.save(plan);
+
+        return toResponse(plan);
+    }
+
+
+    @Override
+    @Audit(
+            action = "UPDATE",
+            resource = "PLAN",
+            description = "Deactivate a subscription plan",
+            entityId = "#id"
+    )
+    public PlanResponse deactivate(UUID id) {
+
+        Plan plan = findPlan(id);
+        plan.setActive(false);
+        if (plan.isRecommended()) {
+            plan.setRecommended(false);
+        }
+        planRepository.save(plan);
+
+        return toResponse(plan);
+    }
+
+
+    @Override
+    @Audit(
+            action = "UPDATE",
+            resource = "PLAN",
+            description = "Toggle the recommended flag on a subscription plan",
+            entityId = "#id"
+    )
+    public PlanResponse toggleRecommended(UUID id) {
+
+        Plan plan = findPlan(id);
+        boolean recommended = !plan.isRecommended();
+        if (recommended) {
+            planRepository.clearRecommendedExcept(plan.getId());
+        }
+        plan.setRecommended(recommended);
+        planRepository.save(plan);
 
         return toResponse(plan);
     }

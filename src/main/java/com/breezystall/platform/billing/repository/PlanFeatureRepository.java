@@ -13,6 +13,8 @@ public interface PlanFeatureRepository extends JpaRepository<PlanFeature, UUID> 
 
     List<PlanFeature> findByPlanId(UUID planId);
 
+    boolean existsByPlanIdAndFeatureId(UUID planId, UUID featureId);
+
     boolean existsByFeatureId(UUID featureId);
 
     /** Bulk delete — see {@code PlanPriceRepository#deleteByPlanId}. */

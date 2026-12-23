@@ -62,7 +62,7 @@ class TenantLifecycleIT extends AbstractPostgresIT {
         JsonNode migration = tenantDetail.getBody().get("data").get("migration");
         assertThat(migration.get("state").asText()).isEqualTo("UP_TO_DATE");
         assertThat(migration.get("behindBy").asInt()).isZero();
-        assertThat(migration.get("lastMigrationId").asText()).isEqualTo("4");
+        assertThat(migration.get("lastMigrationId").asText()).isEqualTo("5");
         assertThat(migration.get("lastMigratedAt").isNull()).isFalse();
 
         // The migrations endpoint lists every tenant migration as applied.
@@ -71,7 +71,7 @@ class TenantLifecycleIT extends AbstractPostgresIT {
                 null, platformToken);
         assertThat(migrations.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode migrationList = migrations.getBody().get("data");
-        assertThat(migrationList).hasSize(4);
+        assertThat(migrationList).hasSize(5);
         for (JsonNode entry : migrationList) {
             assertThat(entry.get("state").asText()).isEqualTo("SUCCESS");
             assertThat(entry.get("installedOn").isNull()).isFalse();
@@ -90,7 +90,7 @@ class TenantLifecycleIT extends AbstractPostgresIT {
                 null, platformToken);
         assertThat(catalog.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode catalogList = catalog.getBody().get("data");
-        assertThat(catalogList).hasSize(4);
+        assertThat(catalogList).hasSize(5);
         assertThat(catalogList.get(0).get("version").asText()).isEqualTo("1");
         assertThat(catalogList.get(0).get("script").asText())
                 .startsWith("V1__").endsWith(".sql");

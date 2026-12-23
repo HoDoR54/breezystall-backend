@@ -35,4 +35,7 @@ public class Plan extends BaseEntity {
 
     @Column(nullable = false)
     private int sortOrder;
+
+    @Column(nullable = false)
+    private boolean isRecommended;
 }

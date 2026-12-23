@@ -17,5 +17,11 @@ public interface PlanService {
 
     PlanResponse update(UUID id, PlanRequest request);
 
+    PlanResponse activate(UUID id);
+
+    PlanResponse deactivate(UUID id);
+
+    PlanResponse toggleRecommended(UUID id);
+
     void delete(UUID id);
 }

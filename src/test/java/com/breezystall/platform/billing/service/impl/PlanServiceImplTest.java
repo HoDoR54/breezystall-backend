@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -106,7 +107,7 @@ class PlanServiceImplTest {
         when(planFeatureRepository.findByPlanId(any())).thenReturn(List.of());
         when(planMapper.toResponse(any(), any(), any())).thenReturn(
                 new PlanResponse(null, "growth-plan", "Growth Plan", null, 14,
-                        true, 0, List.of(), List.of(), null, null));
+                        true, 0, false, List.of(), List.of(), null, null));
     }
 
     @Test
@@ -181,7 +182,7 @@ class PlanServiceImplTest {
         when(planFeatureRepository.findByPlanId(id)).thenReturn(List.of());
         when(planMapper.toResponse(any(), any(), any())).thenReturn(
                 new PlanResponse(id, "growth-plan", "Growth Plan", null, 14,
-                        true, 0, List.of(), List.of(), null, null));
+                        true, 0, false, List.of(), List.of(), null, null));
 
         planService.update(id, request);
 
@@ -189,5 +190,86 @@ class PlanServiceImplTest {
         verify(planFeatureRepository).deleteByPlanId(id);
         verify(planPriceRepository).saveAll(any());
         verify(planFeatureRepository).saveAll(any());
+    }
+
+    private void stubToResponse(UUID id) {
+        when(planPriceRepository.findByPlanId(id)).thenReturn(List.of());
+        when(planFeatureRepository.findByPlanId(id)).thenReturn(List.of());
+        when(planMapper.toResponse(any(), any(), any())).thenReturn(
+                new PlanResponse(id, "growth-plan", "Growth Plan", null, 14,
+                        true, 0, false, List.of(), List.of(), null, null));
+    }
+
+    @Test
+    void activate_setsActiveAndSaves() {
+
+        UUID id = plan.getId();
+        plan.setActive(false);
+
+        when(planRepository.findById(id)).thenReturn(Optional.of(plan));
+        stubToResponse(id);
+
+        planService.activate(id);
+
+        assertThat(plan.isActive()).isTrue();
+        verify(planRepository).save(plan);
+    }
+
+    @Test
+    void deactivate_clearsRecommended() {
+
+        UUID id = plan.getId();
+        plan.setRecommended(true);
+
+        when(planRepository.findById(id)).thenReturn(Optional.of(plan));
+        stubToResponse(id);
+
+        planService.deactivate(id);
+
+        assertThat(plan.isActive()).isFalse();
+        assertThat(plan.isRecommended()).isFalse();
+        verify(planRepository).save(plan);
+    }
+
+    @Test
+    void toggleRecommended_enablingClearsOtherPlans() {
+
+        UUID id = plan.getId();
+        plan.setRecommended(false);
+
+        when(planRepository.findById(id)).thenReturn(Optional.of(plan));
+        stubToResponse(id);
+
+        planService.toggleRecommended(id);
+
+        assertThat(plan.isRecommended()).isTrue();
+        verify(planRepository).clearRecommendedExcept(id);
+        verify(planRepository).save(plan);
+    }
+
+    @Test
+    void toggleRecommended_disablingKeepsOthers() {
+
+        UUID id = plan.getId();
+        plan.setRecommended(true);
+
+        when(planRepository.findById(id)).thenReturn(Optional.of(plan));
+        stubToResponse(id);
+
+        planService.toggleRecommended(id);
+
+        assertThat(plan.isRecommended()).isFalse();
+        verify(planRepository, never()).clearRecommendedExcept(any());
+        verify(planRepository).save(plan);
+    }
+
+    @Test
+    void activate_unknownPlanThrows() {
+
+        UUID id = UUID.randomUUID();
+        when(planRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> planService.activate(id))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 }

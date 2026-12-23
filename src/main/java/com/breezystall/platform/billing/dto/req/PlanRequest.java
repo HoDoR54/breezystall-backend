@@ -29,6 +29,8 @@ public class PlanRequest {
     @Min(value = 0, message = "Sort order cannot be negative")
     private Integer sortOrder;
 
+    private Boolean isRecommended;
+
     @NotEmpty(message = "At least one price is required")
     private List<@Valid PlanPriceRequest> prices;
 

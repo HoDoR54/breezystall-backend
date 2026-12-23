@@ -22,7 +22,8 @@ public class TenantFilter extends OncePerRequestFilter {
 
     private static final List<String> PLATFORM_ONLY_PATHS = List.of(
             "/api/v1/auth/**",
-            "/api/v1/platform/**"
+            "/api/v1/platform/**",
+            "/api/v1/public/**"
     );
 
     private final TenantResolver tenantResolver;

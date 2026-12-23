@@ -247,6 +247,35 @@ public final class PlatformPermissionDefinitions {
             );
 
 
+    public static final PermissionDefinition CMS_READ =
+            new PermissionDefinition(
+                    "cms",
+                    "read",
+                    "Allows viewing landing page content."
+            );
+
+    public static final PermissionDefinition CMS_CREATE =
+            new PermissionDefinition(
+                    "cms",
+                    "create",
+                    "Allows creating landing page content."
+            );
+
+    public static final PermissionDefinition CMS_UPDATE =
+            new PermissionDefinition(
+                    "cms",
+                    "update",
+                    "Allows updating and reordering landing page content."
+            );
+
+    public static final PermissionDefinition CMS_DELETE =
+            new PermissionDefinition(
+                    "cms",
+                    "delete",
+                    "Allows deleting landing page content."
+            );
+
+
     public static final List<PermissionDefinition> ALL = List.of(
             ROLE_CREATE,
             ROLE_READ,
@@ -289,6 +318,11 @@ public final class PlatformPermissionDefinitions {
             SUBSCRIPTION_CREATE,
             SUBSCRIPTION_UPDATE,
 
-            FILE_CREATE
+            FILE_CREATE,
+
+            CMS_READ,
+            CMS_CREATE,
+            CMS_UPDATE,
+            CMS_DELETE
     );
 }

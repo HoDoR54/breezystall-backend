@@ -28,6 +28,7 @@ public interface PlanMapper {
 
     @Mapping(target = "prices", source = "prices")
     @Mapping(target = "features", source = "features")
+    @Mapping(target = "isRecommended", source = "plan.recommended")
     PlanResponse toResponse(Plan plan, List<PlanPriceResponse> prices,
                             List<PlanFeatureResponse> features);
 }

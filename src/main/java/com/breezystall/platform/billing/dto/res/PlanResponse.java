@@ -12,6 +12,7 @@ public record PlanResponse(
         Integer trialDays,
         boolean active,
         int sortOrder,
+        boolean isRecommended,
         List<PlanPriceResponse> prices,
         List<PlanFeatureResponse> features,
         Instant createdAt,
