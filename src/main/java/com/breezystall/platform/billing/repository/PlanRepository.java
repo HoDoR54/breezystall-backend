@@ -13,6 +13,8 @@ public interface PlanRepository extends JpaRepository<Plan, UUID> {
 
     boolean existsBySlug(String slug);
 
+    long countByActiveTrue();
+
     List<Plan> findByActiveTrueOrderBySortOrderAsc();
 
     /** Clears the recommended flag on every plan — used when a plan is created

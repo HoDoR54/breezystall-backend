@@ -11,4 +11,6 @@ public interface PlatformUserRepository extends JpaRepository<PlatformUser, UUID
     Optional<PlatformUser> findByEmail(String email);
 
     boolean existsByEmail(String email);
+
+    long countByEnabledTrue();
 }

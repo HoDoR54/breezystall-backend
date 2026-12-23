@@ -15,6 +15,7 @@ public final class PlatformPermissions {
     private static final String SUBSCRIPTION = "subscription";
     private static final String FILE = "platform_file";
     private static final String CMS = "cms";
+    private static final String DASHBOARD = "platform_dashboard";
 
 
     public static final String ROLE_CREATE =
@@ -137,4 +138,8 @@ public final class PlatformPermissions {
 
     public static final String CMS_DELETE =
             CMS + ":delete";
+
+
+    public static final String DASHBOARD_READ =
+            DASHBOARD + ":read";
 }

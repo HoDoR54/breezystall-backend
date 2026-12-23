@@ -8,4 +8,6 @@ import java.util.UUID;
 public interface FeatureRepository extends JpaRepository<Feature, UUID> {
 
     boolean existsByCode(String code);
+
+    long countByActiveTrue();
 }

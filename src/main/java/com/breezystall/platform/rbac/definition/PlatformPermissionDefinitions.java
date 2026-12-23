@@ -276,6 +276,14 @@ public final class PlatformPermissionDefinitions {
             );
 
 
+    public static final PermissionDefinition DASHBOARD_READ =
+            new PermissionDefinition(
+                    "platform_dashboard",
+                    "read",
+                    "Allows viewing the platform dashboard summary."
+            );
+
+
     public static final List<PermissionDefinition> ALL = List.of(
             ROLE_CREATE,
             ROLE_READ,
@@ -323,6 +331,8 @@ public final class PlatformPermissionDefinitions {
             CMS_READ,
             CMS_CREATE,
             CMS_UPDATE,
-            CMS_DELETE
+            CMS_DELETE,
+
+            DASHBOARD_READ
     );
 }
