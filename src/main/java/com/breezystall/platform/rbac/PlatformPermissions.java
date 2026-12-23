@@ -13,6 +13,7 @@ public final class PlatformPermissions {
     private static final String PLAN = "plan";
     private static final String FEATURE = "feature";
     private static final String SUBSCRIPTION = "subscription";
+    private static final String FILE = "platform_file";
 
 
     public static final String ROLE_CREATE =
@@ -118,4 +119,8 @@ public final class PlatformPermissions {
 
     public static final String SUBSCRIPTION_UPDATE =
             SUBSCRIPTION + ":update";
+
+
+    public static final String FILE_CREATE =
+            FILE + ":create";
 }

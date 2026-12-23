@@ -19,6 +19,8 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import com.breezystall.common.shared.web.response.ErrorResponse;
@@ -223,6 +225,30 @@ public class GlobalExceptionHandler {
     }
 
     // REQUEST SHAPE
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleMaxUploadSize(
+            MaxUploadSizeExceededException ex, HttpServletRequest request) {
+
+        return respondData(
+                HttpStatus.BAD_REQUEST,
+                "File exceeds the maximum upload size",
+                "FILE_TOO_LARGE",
+                request
+        );
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<ErrorResponse> handleMultipart(
+            MultipartException ex, HttpServletRequest request) {
+
+        return respondData(
+                HttpStatus.BAD_REQUEST,
+                "The multipart request could not be parsed",
+                "INVALID_MULTIPART_REQUEST",
+                request
+        );
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleMessageNotReadable(
             HttpMessageNotReadableException ex, HttpServletRequest request) {

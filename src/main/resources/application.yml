@@ -27,6 +27,11 @@ spring:
       ddl-auto: none
     show-sql: true
 
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
 security:
   jwt:
     secret: ${JWT_SECRET}
@@ -53,6 +58,19 @@ tenant:
     idle-timeout-ms: 300000
     max-lifetime-ms: 1800000
     connection-timeout-ms: 30000
+
+file-upload:
+  access-url-expiration: 15m
+  max-file-size: 10MB
+  allowed-content-types:
+    - image/avif
+    - image/bmp
+    - image/gif
+    - image/jpeg
+    - image/png
+    - image/tiff
+    - image/webp
+
 r2:
   account-id: ${R2_ACCOUNT_ID}
   access-key-id: ${R2_ACCESS_KEY_ID}

@@ -151,6 +151,11 @@ public class R2FileStorageService implements FileStorageService {
         return presigned.url().toString();
     }
 
+    @Override
+    public boolean hasPublicAccessUrl() {
+        return StringUtils.hasText(properties.getPublicBaseUrl());
+    }
+
     private RuntimeException translate(S3Exception e, String key) {
         if (e instanceof NoSuchKeyException || e instanceof NoSuchBucketException
                 || e.statusCode() == 404) {

@@ -47,4 +47,10 @@ public interface FileStorageService {
      * valid for {@code expiresIn}.
      */
     String resolveAccessUrl(String key, Duration expiresIn);
+
+    /**
+     * Whether {@link #resolveAccessUrl(String, Duration)} returns a stable
+     * public URL instead of an expiring presigned URL.
+     */
+    boolean hasPublicAccessUrl();
 }

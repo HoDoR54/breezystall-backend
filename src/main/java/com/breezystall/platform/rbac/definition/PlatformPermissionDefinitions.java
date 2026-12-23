@@ -239,6 +239,14 @@ public final class PlatformPermissionDefinitions {
             );
 
 
+    public static final PermissionDefinition FILE_CREATE =
+            new PermissionDefinition(
+                    "platform_file",
+                    "create",
+                    "Allows uploading files to platform object storage."
+            );
+
+
     public static final List<PermissionDefinition> ALL = List.of(
             ROLE_CREATE,
             ROLE_READ,
@@ -279,6 +287,8 @@ public final class PlatformPermissionDefinitions {
 
             SUBSCRIPTION_READ,
             SUBSCRIPTION_CREATE,
-            SUBSCRIPTION_UPDATE
+            SUBSCRIPTION_UPDATE,
+
+            FILE_CREATE
     );
 }

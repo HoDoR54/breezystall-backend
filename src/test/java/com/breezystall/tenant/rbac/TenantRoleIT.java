@@ -47,14 +47,15 @@ class TenantRoleIT extends AbstractPostgresIT {
                 HttpMethod.GET, "/api/v1/tenant/permissions", null, rootToken);
         assertThat(permissions.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode permissionList = permissions.getBody().get("data");
-        assertThat(permissionList).hasSize(8); // 4 tenant_user + 4 tenant_role
+        assertThat(permissionList).hasSize(9); // 4 tenant_user + 4 tenant_role + tenant_file
 
         Map<String, String> permissionIdsByKey = new java.util.HashMap<>();
         for (JsonNode p : permissionList) {
             permissionIdsByKey.put(p.get("key").asText(), p.get("id").asText());
         }
         assertThat(permissionIdsByKey).containsKeys(
-                "tenant_user:read", "tenant_role:read", "tenant_role:create");
+                "tenant_user:read", "tenant_role:read", "tenant_role:create",
+                "tenant_file:create");
 
         // ---- ROOT role is listed with all permissions -------------------------
         ResponseEntity<JsonNode> rolesPage = exchange(
@@ -62,7 +63,7 @@ class TenantRoleIT extends AbstractPostgresIT {
         assertThat(rolesPage.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode rootRole = findRole(rolesPage.getBody(), "ROOT");
         assertThat(rootRole.get("system").asBoolean()).isTrue();
-        assertThat(rootRole.get("permissions")).hasSize(8);
+        assertThat(rootRole.get("permissions")).hasSize(9);
 
         // ---- create a role with a permission subset ----------------------------
         JsonNode created = postForData(
