@@ -61,7 +61,7 @@ Priority coverage already in place: `TenantLifecycleIT` (provision → login →
 
 ## Rules
 
-- Tests must not depend on `../breezystall-infra` or the dev Postgres container — Testcontainers is self-contained. The infra compose stack is for `make run` only.
+- Tests must not depend on the dev Postgres container (`make docker-up`) — Testcontainers is self-contained. The compose stack is for `make run` only.
 - Never run tests against `breezystall-master-db` (the dev database).
 - All IT classes share one container and one cached Spring context — no shared mutable state between tests; use `uniqueSuffix()` for every tenant/db/user name you create.
 - If Docker is unavailable, unit tests still run; ITs should fail loudly, not silently skip, unless the user says otherwise.

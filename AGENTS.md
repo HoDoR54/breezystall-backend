@@ -4,9 +4,11 @@ Spring Boot 3.5 / Java 21 backend (Maven, `./mvnw`). Multi-tenant BreezyStall pl
 
 ## Commands
 
-- Run app: `make run` (or `./mvnw spring-boot:run`) — requires `.env` (copy from `.env.example`; loaded via spring-dotenv)
+- Run app: `make run` (or `./mvnw spring-boot:run`) — requires `.env` (copy from `.env.example`; loaded via spring-dotenv) and the dev DB up (`make docker-up` first on a fresh machine).
+- Dev DB: `make docker-up` / `make docker-down` / `make docker-logs` run the Postgres 17 container (`breezystall-postgres`, localhost:${DB_PORT}) via `docker/docker-compose.yml`, which reads `DB_*`/`MASTER_DB_NAME` from `.env`. The data volume is the external volume `breezystall-infra_postgres_data` (named after the retired infra repo's compose project) so existing dev data carries over; `down -v` will not delete it. To wipe dev data: `docker volume rm breezystall-infra_postgres_data` after `make docker-down`.
+- `make docker-build` builds the backend image (`docker build -t breezystall-backend .`) — needs a `Dockerfile`, which does not exist yet.
 - Seed DB: `make db-seed` (runs app with `--seed`; `SeederRunner` is an `ApplicationRunner` gated on the `seed` option). Note: bootstrap tasks (RBAC, super admin) run on **every** startup via `BootstrapRunner` on `ApplicationReadyEvent` — seeding with `--seed` is separate.
-- Tests: `make test` (`./mvnw test`) runs unit `*Test` and integration `*IT` classes — ITs use a shared Testcontainers Postgres (see `write-tests` skill and `AbstractPostgresIT`); they need Docker but never touch the dev DB. Dev DB: `breezystall-master-db` on the `breezystall-postgres` container from `../breezystall-infra/docker-compose.yml` (localhost:5432).
+- Tests: `make test` (`./mvnw test`) runs unit `*Test` and integration `*IT` classes — ITs use a shared Testcontainers Postgres (see `write-tests` skill and `AbstractPostgresIT`); they need Docker but never touch the dev DB. Dev DB: `breezystall-master-db` on the `breezystall-postgres` container (localhost:5432).
 - Compile check: `./mvnw compile`
 
 ## Architecture

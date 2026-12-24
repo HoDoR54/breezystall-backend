@@ -1,8 +1,24 @@
-.PHONY: run db-seed db-dev test clean
+.PHONY: run docker-up docker-down docker-build docker-logs db-seed db-dev test clean
 
 
 run:
 	./mvnw spring-boot:run
+
+
+docker-up:
+	docker compose --env-file .env -f docker/docker-compose.yml up -d
+
+
+docker-down:
+	docker compose --env-file .env -f docker/docker-compose.yml down
+
+
+docker-build:
+	docker compose --env-file .env -f docker/docker-compose.yml build
+
+
+docker-logs:
+	docker compose --env-file .env -f docker/docker-compose.yml logs -f
 
 
 db-seed:
