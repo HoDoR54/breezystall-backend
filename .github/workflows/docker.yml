@@ -10,8 +10,16 @@ permissions:
   id-token: write
 
 jobs:
-  build-and-push:
-    runs-on: ubuntu-latest
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
 
     steps:
       - name: Checkout repository
@@ -27,9 +35,6 @@ jobs:
       - name: Validate app
         run: ./mvnw -B compile
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -44,8 +49,26 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ matrix.platform }}
           push: true
-          tags: |
-            ghcr.io/hodor54/breezystall-backend:latest
-            ghcr.io/hodor54/breezystall-backend:${{ github.sha }}
+          tags: ghcr.io/hodor54/breezystall-backend:${{ matrix.platform }}-${{ github.sha }}
+
+  merge:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Merge platform images into manifest list
+        run: |
+          docker buildx imagetools create \
+            -t ghcr.io/hodor54/breezystall-backend:latest \
+            -t ghcr.io/hodor54/breezystall-backend:${{ github.sha }} \
+            ghcr.io/hodor54/breezystall-backend:linux/amd64-${{ github.sha }} \
+            ghcr.io/hodor54/breezystall-backend:linux/arm64-${{ github.sha }}
