@@ -27,4 +27,7 @@ public class TenantSignupRequest {
     @Size(min = 8, message = "Password must be at least 8 characters")
     @Size(max = 255, message = "Password must not exceed 255 characters")
     private String password;
+
+    @Size(max = 50, message = "Phone number must not exceed 50 characters")
+    private String phone;
 }

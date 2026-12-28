@@ -284,6 +284,28 @@ public final class PlatformPermissionDefinitions {
             );
 
 
+    public static final PermissionDefinition DEMO_REQUEST_READ =
+            new PermissionDefinition(
+                    "demo_request",
+                    "read",
+                    "Allows viewing demo requests."
+            );
+
+    public static final PermissionDefinition DEMO_REQUEST_APPROVE =
+            new PermissionDefinition(
+                    "demo_request",
+                    "approve",
+                    "Allows approving demo requests, which provisions a tenant."
+            );
+
+    public static final PermissionDefinition DEMO_REQUEST_REJECT =
+            new PermissionDefinition(
+                    "demo_request",
+                    "reject",
+                    "Allows rejecting demo requests."
+            );
+
+
     public static final List<PermissionDefinition> ALL = List.of(
             ROLE_CREATE,
             ROLE_READ,
@@ -333,6 +355,10 @@ public final class PlatformPermissionDefinitions {
             CMS_UPDATE,
             CMS_DELETE,
 
-            DASHBOARD_READ
+            DASHBOARD_READ,
+
+            DEMO_REQUEST_READ,
+            DEMO_REQUEST_APPROVE,
+            DEMO_REQUEST_REJECT
     );
 }

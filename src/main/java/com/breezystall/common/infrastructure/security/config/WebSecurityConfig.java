@@ -54,6 +54,7 @@ public class WebSecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.GET).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/public/signup").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/public/demo-requests").permitAll()
                         .anyRequest().denyAll()
                 );
 

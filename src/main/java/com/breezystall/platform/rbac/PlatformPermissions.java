@@ -16,6 +16,7 @@ public final class PlatformPermissions {
     private static final String FILE = "platform_file";
     private static final String CMS = "cms";
     private static final String DASHBOARD = "platform_dashboard";
+    private static final String DEMO_REQUEST = "demo_request";
 
 
     public static final String ROLE_CREATE =
@@ -142,4 +143,14 @@ public final class PlatformPermissions {
 
     public static final String DASHBOARD_READ =
             DASHBOARD + ":read";
+
+
+    public static final String DEMO_REQUEST_READ =
+            DEMO_REQUEST + ":read";
+
+    public static final String DEMO_REQUEST_APPROVE =
+            DEMO_REQUEST + ":approve";
+
+    public static final String DEMO_REQUEST_REJECT =
+            DEMO_REQUEST + ":reject";
 }

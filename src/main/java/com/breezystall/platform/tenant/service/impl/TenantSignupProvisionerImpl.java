@@ -45,6 +45,9 @@ public class TenantSignupProvisionerImpl implements TenantSignupProvisioner {
                 .slug(slug)
                 .status(TenantStatus.ACTIVE)
                 .contactEmail(request.getEmail().trim())
+                .contactPhone(request.getPhone() == null
+                        ? null
+                        : request.getPhone().trim())
                 .databaseName(databaseName)
                 .build();
 
