@@ -1,5 +1,7 @@
 package com.breezystall.platform.tenant.service.impl;
 
+import com.breezystall.common.infrastructure.mail.EmailService;
+import com.breezystall.common.infrastructure.mail.EmailTemplateRenderer;
 import com.breezystall.common.infrastructure.persistence.datasource.TenantDataSourceProvider;
 import com.breezystall.common.infrastructure.persistence.migration.TenantMigrationRunner;
 import com.breezystall.platform.tenant.dto.req.CreateTenantRequest;
@@ -24,6 +26,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -51,6 +54,12 @@ class TenantServiceImplTest {
 
     @Mock
     private TenantDataSourceProvider tenantDataSourceProvider;
+
+    @Mock
+    private EmailService emailService;
+
+    @Mock
+    private EmailTemplateRenderer emailTemplateRenderer;
 
     @InjectMocks
     private TenantServiceImpl tenantService;
@@ -127,6 +136,57 @@ class TenantServiceImplTest {
                 );
 
         tenantService.create(createRequest);
+
+        verify(tenantMigrationRunner, never()).dropDatabase(any());
+    }
+
+    @Test
+    void createSendsRootCredentialsEmail() {
+
+        stubSave();
+        when(tenantMigrationRunner.databaseExists("tenant_test_1"))
+                .thenReturn(false);
+        when(tenantRootUserProvisioner.provision(any(Tenant.class)))
+                .thenReturn(
+                        new ProvisionedRootUser(
+                                UUID.randomUUID(),
+                                "root@test.edu",
+                                "temp-password"
+                        )
+                );
+        when(emailTemplateRenderer.render(eq("tenant-root-credentials"), any()))
+                .thenReturn("<html></html>");
+
+        tenantService.create(createRequest);
+
+        verify(emailService).sendHtmlEmail(
+                eq("root@test.edu"),
+                any(),
+                any(),
+                any(),
+                any()
+        );
+    }
+
+    @Test
+    void createStillSucceedsWhenCredentialsEmailFails() {
+
+        stubSave();
+        when(tenantMigrationRunner.databaseExists("tenant_test_1"))
+                .thenReturn(false);
+        when(tenantRootUserProvisioner.provision(any(Tenant.class)))
+                .thenReturn(
+                        new ProvisionedRootUser(
+                                UUID.randomUUID(),
+                                "root@test.edu",
+                                "temp-password"
+                        )
+                );
+        when(emailTemplateRenderer.render(eq("tenant-root-credentials"), any()))
+                .thenThrow(new RuntimeException("smtp down"));
+
+        assertThatCode(() -> tenantService.create(createRequest))
+                .doesNotThrowAnyException();
 
         verify(tenantMigrationRunner, never()).dropDatabase(any());
     }

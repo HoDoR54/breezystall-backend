@@ -1,6 +1,8 @@
 package com.breezystall.platform.tenant.service.impl;
 
 import com.breezystall.common.infrastructure.audit.Audit;
+import com.breezystall.common.infrastructure.mail.EmailService;
+import com.breezystall.common.infrastructure.mail.EmailTemplateRenderer;
 import com.breezystall.common.infrastructure.persistence.datasource.TenantDataSourceProvider;
 import com.breezystall.common.infrastructure.persistence.migration.TenantMigrationRunner;
 import com.breezystall.common.shared.exception.DuplicateResourceException;
@@ -23,6 +25,9 @@ import com.breezystall.platform.tenant.service.TenantService;
 import com.breezystall.tenant.provisioning.ProvisionedRootUser;
 import com.breezystall.tenant.provisioning.TenantRootUserProvisioner;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -30,11 +35,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
+@Slf4j
 public class TenantServiceImpl implements TenantService {
 
     private final TenantRepository tenantRepository;
@@ -43,6 +50,16 @@ public class TenantServiceImpl implements TenantService {
     private final TenantMigrationRunner tenantMigrationRunner;
     private final TenantMigrationService tenantMigrationService;
     private final TenantDataSourceProvider tenantDataSourceProvider;
+    private final EmailService emailService;
+    private final EmailTemplateRenderer emailTemplateRenderer;
+
+    /**
+     * Public web-app URL used to build the sign-in link in the root-user
+     * credentials email. Empty in dev — the email then points at the sign-in
+     * page without a URL.
+     */
+    @Value("${APP_FRONTEND_URL:}")
+    private String frontendUrl;
 
 
     @Override
@@ -99,6 +116,8 @@ public class TenantServiceImpl implements TenantService {
             ProvisionedRootUser rootUser =
                     tenantRootUserProvisioner.provision(saved);
 
+            sendRootCredentialsEmail(saved, rootUser);
+
             return tenantMapper.toCreatedResponse(
                     saved,
                     rootUser,
@@ -111,6 +130,79 @@ public class TenantServiceImpl implements TenantService {
                     ex
             );
             throw ex;
+        }
+    }
+
+
+    /**
+     * Emails the tenant's root user their sign-in credentials (workspace slug,
+     * email, temporary password). Mail failure must not fail tenant creation —
+     * the tenant and root user already exist and the credentials are still in
+     * the create response and the logs — so every error is logged and
+     * swallowed.
+     */
+    private void sendRootCredentialsEmail(
+            Tenant tenant,
+            ProvisionedRootUser rootUser
+    ) {
+
+        try {
+            String loginUrl = frontendUrl == null || frontendUrl.isBlank()
+                    ? ""
+                    : frontendUrl + "/login";
+            String signInCta = loginUrl.isBlank()
+                    ? "the BreezyStall sign-in page"
+                    : "<a href=\"" + loginUrl + "\" style=\"display:block;"
+                            + "background-color:#7e4d3a;color:#ffffff;"
+                            + "font-size:14px;font-weight:500;line-height:20px;"
+                            + "padding:10px 16px;border-radius:8px;"
+                            + "text-align:center;text-decoration:none;"
+                            + "font-family:Arial,Helvetica,sans-serif;\">"
+                            + "Sign in to BreezyStall</a>";
+
+            Map<String, String> variables = Map.of(
+                    "shopName", tenant.getName(),
+                    "workspaceSlug", tenant.getSlug(),
+                    "email", rootUser.email(),
+                    "password", rootUser.temporaryPassword(),
+                    "signInCta", signInCta
+            );
+
+            String htmlBody = emailTemplateRenderer.render(
+                    "tenant-root-credentials",
+                    variables
+            );
+            String textBody = "Hi, your BreezyStall workspace \""
+                    + tenant.getName() + "\" has been set up.\n\n"
+                    + "Sign in at "
+                    + (loginUrl.isBlank()
+                            ? "the BreezyStall sign-in page"
+                            : loginUrl)
+                    + " using the credentials below.\n\n"
+                    + "Workspace: " + tenant.getSlug() + "\n"
+                    + "Email: " + rootUser.email() + "\n"
+                    + "Temporary password: " + rootUser.temporaryPassword() + "\n\n"
+                    + "This is a temporary password — please change it after "
+                    + "your first sign-in.\n"
+                    + "Keep this email safe — it contains your sign-in credentials.\n"
+                    + "If you did not expect this message, please contact your administrator.\n";
+
+            emailService.sendHtmlEmail(
+                    rootUser.email(),
+                    "Your BreezyStall workspace is ready",
+                    htmlBody,
+                    textBody,
+                    Map.of(
+                            "logo",
+                            new ClassPathResource("mail/images/logo-dark.png")
+                    )
+            );
+        } catch (Exception e) {
+            log.warn(
+                    "Failed to send tenant root credentials email to={}",
+                    rootUser.email(),
+                    e
+            );
         }
     }
 
