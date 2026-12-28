@@ -1,4 +1,4 @@
-.PHONY: run docker-up docker-down docker-build docker-logs db-seed db-dev test clean
+.PHONY: run docker-up docker-postgres-up docker-down docker-build docker-logs db-seed db-dev test clean
 
 
 run:
@@ -7,6 +7,10 @@ run:
 
 docker-up:
 	docker compose --env-file .env -f docker/docker-compose.yml up -d
+
+
+docker-postgres-up:
+	docker compose --env-file .env -f docker/docker-compose.yml up -d postgres
 
 
 docker-down:
