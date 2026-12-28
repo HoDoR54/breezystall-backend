@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.function.Supplier;
 
 /**
  * Brings a newly created tenant's database to life: creates it if needed,
@@ -51,25 +52,13 @@ public class TenantRootUserProvisioner {
         String temporaryPassword =
                 generateTemporaryPassword();
 
-        TenantContext context =
-                TenantContext.builder()
-                        .tenantId(tenant.getId())
-                        .slug(tenant.getSlug())
-                        .databaseName(databaseName)
-                        .build();
-
-        TenantContextHolder.setContext(context);
-
-        TenantUser rootUser;
-
-        try {
-            rootUser = tenantRootUserWriter.write(
-                    tenant.getContactEmail(),
-                    temporaryPassword
-            );
-        } finally {
-            TenantContextHolder.clear();
-        }
+        TenantUser rootUser =
+                inTenantContext(tenant, () ->
+                        tenantRootUserWriter.write(
+                                tenant.getContactEmail(),
+                                temporaryPassword
+                        )
+                );
 
         log.warn(
                 "Provisioned root user for tenant {} ({}) with temporary password: {} — "
@@ -84,6 +73,51 @@ public class TenantRootUserProvisioner {
                 rootUser.getEmail(),
                 temporaryPassword
         );
+    }
+
+
+    /**
+     * Self-service signup variant: same migrate + ROOT-role user, but with the
+     * owner's real name and their own chosen password instead of a generated
+     * temporary one. Returns the created user; no credentials to hand over.
+     */
+    public TenantUser provisionOwner(
+            Tenant tenant,
+            String firstName,
+            String lastName,
+            String email,
+            String password
+    ) {
+
+        tenantMigrationRunner.migrate(tenant.getDatabaseName());
+
+        return inTenantContext(tenant, () ->
+                tenantRootUserWriter.write(
+                        firstName,
+                        lastName,
+                        email,
+                        password
+                )
+        );
+    }
+
+
+    private <T> T inTenantContext(Tenant tenant, Supplier<T> action) {
+
+        TenantContext context =
+                TenantContext.builder()
+                        .tenantId(tenant.getId())
+                        .slug(tenant.getSlug())
+                        .databaseName(tenant.getDatabaseName())
+                        .build();
+
+        TenantContextHolder.setContext(context);
+
+        try {
+            return action.get();
+        } finally {
+            TenantContextHolder.clear();
+        }
     }
 
 

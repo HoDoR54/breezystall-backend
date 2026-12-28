@@ -32,12 +32,24 @@ public class TenantRootUserWriter {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public TenantUser write(String email, String rawPassword) {
 
+        return write("Root", "Administrator", email, rawPassword);
+    }
+
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public TenantUser write(
+            String firstName,
+            String lastName,
+            String email,
+            String rawPassword
+    ) {
+
         TenantRole rootRole =
                 tenantRoleService.findRootRole();
 
         TenantUser rootUser = TenantUser.builder()
-                .firstName("Root")
-                .lastName("Administrator")
+                .firstName(firstName)
+                .lastName(lastName)
                 .email(email)
                 .passwordHash(passwordEncoder.encode(rawPassword))
                 .role(rootRole)

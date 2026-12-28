@@ -38,9 +38,10 @@ public class WebSecurityConfig {
     }
 
     /**
-     * Unauthenticated read-only API for the public landing page. Kept as its
-     * own chain so non-GET methods on these paths are denied outright rather
-     * than falling through to an authenticated chain.
+     * Unauthenticated read-only API for the public landing page, plus the
+     * self-service signup POST. Kept as its own chain so every other non-GET
+     * method on these paths is denied outright rather than falling through to
+     * an authenticated chain.
      */
     @Bean
     @Order(4)
@@ -52,6 +53,7 @@ public class WebSecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.GET).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/public/signup").permitAll()
                         .anyRequest().denyAll()
                 );
 
