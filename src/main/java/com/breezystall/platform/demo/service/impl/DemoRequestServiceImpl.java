@@ -104,6 +104,14 @@ public class DemoRequestServiceImpl implements DemoRequestService {
 
 
     @Override
+    @Transactional(readOnly = true)
+    public long pendingCount() {
+
+        return demoRequestRepository.countByStatus(DemoRequestStatus.PENDING);
+    }
+
+
+    @Override
     @Audit(
             action = "APPROVE",
             resource = "DEMO_REQUEST",

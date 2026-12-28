@@ -42,6 +42,18 @@ public class DemoRequestController {
     }
 
 
+    @RequirePermission(PlatformPermissions.DEMO_REQUEST_READ)
+    @Operation(
+            summary = "count pending demo requests",
+            description = "returns the number of demo requests awaiting review."
+    )
+    @GetMapping("/pending-count")
+    public long pendingCount() {
+
+        return demoRequestService.pendingCount();
+    }
+
+
     @RequirePermission(PlatformPermissions.DEMO_REQUEST_APPROVE)
     @Operation(
             summary = "approve a demo request",

@@ -14,6 +14,9 @@ public interface DemoRequestService {
 
     PageResponseDto<DemoRequestResponse> getAll(PageRequestDto pageRequest);
 
+    /** Number of demo requests still awaiting review. */
+    long pendingCount();
+
     /**
      * Provisions a tenant workspace and ROOT owner account from the request,
      * marks it approved, and emails the generated credentials. Only pending
