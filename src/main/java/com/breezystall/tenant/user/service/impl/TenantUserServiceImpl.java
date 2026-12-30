@@ -156,6 +156,20 @@ public class TenantUserServiceImpl implements TenantUserService {
 
 
     @Override
+    public void updatePassword(UUID userId, String newPassword) {
+
+        TenantUser user =
+                findUser(userId);
+
+        user.setPasswordHash(
+                passwordEncoder.encode(newPassword)
+        );
+
+        tenantUserRepository.save(user);
+    }
+
+
+    @Override
     @Transactional(readOnly = true)
     public Optional<TenantUser> findById(UUID userId) {
         return tenantUserRepository.findById(userId);

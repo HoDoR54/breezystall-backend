@@ -44,8 +44,12 @@ class TenantAuthRefreshIT extends AbstractPostgresIT {
         ResponseEntity<JsonNode> me = exchange(
                 HttpMethod.GET, "/api/v1/tenant/auth/me", null, accessToken);
         assertThat(me.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(me.getBody().get("data").get("email").asText())
-                .isEqualTo(contactEmail);
+        JsonNode meData = me.getBody().get("data");
+        assertThat(meData.get("email").asText()).isEqualTo(contactEmail);
+        assertThat(meData.get("enabled").asBoolean()).isTrue();
+        assertThat(meData.get("emailVerified").asBoolean()).isTrue();
+        assertThat(meData.get("twoFactorEnabled").asBoolean()).isFalse();
+        assertThat(meData.get("twoFactorMethod").isNull()).isTrue();
 
         // ---- refresh ---------------------------------------------------------
         JsonNode refreshed = postForData(

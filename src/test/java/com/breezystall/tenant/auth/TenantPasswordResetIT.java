@@ -2,14 +2,17 @@ package com.breezystall.tenant.auth;
 
 import com.breezystall.AbstractPostgresIT;
 import com.breezystall.common.infrastructure.mail.EmailService;
+import com.breezystall.tenant.auth.service.impl.TenantAuthServiceImpl;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -34,6 +37,9 @@ class TenantPasswordResetIT extends AbstractPostgresIT {
 
     @MockitoBean
     private EmailService emailService;
+
+    @Autowired
+    private TenantAuthServiceImpl tenantAuthService;
 
 
     @BeforeEach
@@ -123,6 +129,50 @@ class TenantPasswordResetIT extends AbstractPostgresIT {
         assertThat(reuse.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(reuse.getBody().get("errorCode").asText())
                 .isEqualTo("AUTH_INVALID_RESET_TOKEN");
+    }
+
+
+    @Test
+    void forgotPassword_emailLinkIncludesTenantSlugAndToken() {
+        String platformToken = platformAccessToken();
+        String suffix = uniqueSuffix();
+        String email = "root-" + suffix + "@example.com";
+        JsonNode tenant = createTenant(
+                "Reset Link Tenant " + suffix, email,
+                "tenant_rsl_" + suffix, platformToken);
+        String slug = tenant.get("slug").asText();
+
+        Object previousFrontendUrl = ReflectionTestUtils.getField(
+                tenantAuthService, "frontendUrl");
+        ReflectionTestUtils.setField(
+                tenantAuthService, "frontendUrl", "https://app.example.com");
+
+        try {
+            ResponseEntity<JsonNode> forgot = exchange(
+                    HttpMethod.POST, "/api/v1/tenant/auth/forgot-password",
+                    Map.of("tenantSlug", slug, "email", email),
+                    null);
+            assertThat(forgot.getStatusCode().is2xxSuccessful()).isTrue();
+
+            ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
+            verify(emailService, atLeastOnce()).sendEmail(
+                    eq(email), eq("Password reset"), bodyCaptor.capture());
+
+            String latest = bodyCaptor.getAllValues()
+                    .get(bodyCaptor.getAllValues().size() - 1);
+            assertThat(latest)
+                    .contains("/reset-password?tenantSlug=" + slug + "&token=");
+
+            Matcher tokenMatcher = Pattern
+                    .compile("token=([A-Za-z0-9_-]+)")
+                    .matcher(latest);
+            assertThat(tokenMatcher.find())
+                    .as("reset link contains a token").isTrue();
+            assertThat(tokenMatcher.group(1)).isNotBlank();
+        } finally {
+            ReflectionTestUtils.setField(
+                    tenantAuthService, "frontendUrl", previousFrontendUrl);
+        }
     }
 
 

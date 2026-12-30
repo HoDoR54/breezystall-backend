@@ -25,6 +25,9 @@ public interface TenantUserService {
 
     void softDelete(UUID userId);
 
+    /** Replaces the user's password hash after the caller has verified identity. */
+    void updatePassword(UUID userId, String newPassword);
+
     Optional<TenantUser> findById(UUID userId);
 
     /** Role-eager variant of {@link #findById} for paths that map the user outside a transaction. */

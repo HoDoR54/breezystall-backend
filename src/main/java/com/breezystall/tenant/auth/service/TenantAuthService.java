@@ -1,6 +1,7 @@
 package com.breezystall.tenant.auth.service;
 
 import com.breezystall.common.infrastructure.security.authentication.UserPrincipal;
+import com.breezystall.tenant.auth.dto.req.TenantChangePasswordRequest;
 import com.breezystall.tenant.auth.dto.req.TenantForgotPasswordRequest;
 import com.breezystall.tenant.auth.dto.req.TenantLoginRequest;
 import com.breezystall.tenant.auth.dto.req.TenantResetPasswordRequest;
@@ -40,6 +41,16 @@ public interface TenantAuthService {
     TenantLoginResponse refresh(TenantTokenRequest request);
 
     void logout(TenantTokenRequest request);
+
+    /**
+     * Self-service password change for the authenticated tenant user. Verifies
+     * the current password, then revokes all refresh tokens so existing
+     * sessions must re-authenticate.
+     */
+    void changePassword(
+            UserPrincipal principal,
+            TenantChangePasswordRequest request
+    );
 
     TenantAuthenticatedUserResponse me(UserPrincipal principal);
 }

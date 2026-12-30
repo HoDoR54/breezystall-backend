@@ -7,9 +7,9 @@ import com.breezystall.common.infrastructure.security.totp.TotpService;
 import com.breezystall.common.infrastructure.tenant.TenantContext;
 import com.breezystall.common.infrastructure.tenant.TenantContextHolder;
 import com.breezystall.common.infrastructure.tenant.TenantLookupService;
-import com.breezystall.common.shared.exception.BusinessException;
 import com.breezystall.common.shared.exception.ResourceNotFoundException;
 import com.breezystall.common.shared.exception.UnauthorizedException;
+import com.breezystall.tenant.auth.dto.req.TenantChangePasswordRequest;
 import com.breezystall.tenant.auth.dto.req.TenantForgotPasswordRequest;
 import com.breezystall.tenant.auth.dto.req.TenantLoginRequest;
 import com.breezystall.tenant.auth.dto.req.TenantResetPasswordRequest;
@@ -35,6 +35,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import java.util.UUID;
 
@@ -55,6 +57,9 @@ public class TenantAuthServiceImpl implements TenantAuthService {
     private static final String INVALID_CREDENTIALS = "AUTH_INVALID_CREDENTIALS";
 
     private static final String ACCOUNT_DISABLED = "AUTH_ACCOUNT_DISABLED";
+
+    private static final String INVALID_CURRENT_PASSWORD =
+            "AUTH_INVALID_CURRENT_PASSWORD";
 
     private final TenantUserService tenantUserService;
     private final TenantRolePermissionService rolePermissionService;
@@ -298,7 +303,16 @@ public class TenantAuthServiceImpl implements TenantAuthService {
                                 ? "Your password reset token is: " + token
                                         + "\n\nIt expires in 30 minutes. If you did not request it, ignore this email."
                                 : "Reset your password: " + frontendUrl
-                                        + "/reset-password?token=" + token
+                                        + "/reset-password?tenantSlug="
+                                        + URLEncoder.encode(
+                                                request.getTenantSlug(),
+                                                StandardCharsets.UTF_8
+                                        )
+                                        + "&token="
+                                        + URLEncoder.encode(
+                                                token,
+                                                StandardCharsets.UTF_8
+                                        )
                                         + "\n\nThe link expires in 30 minutes. If you did not request it, ignore this email.";
 
                         emailService.sendEmail(
@@ -388,6 +402,64 @@ public class TenantAuthServiceImpl implements TenantAuthService {
         } finally {
             TenantContextHolder.clear();
         }
+    }
+
+
+    /**
+     * Self-service password change for the authenticated tenant user. Runs
+     * inside the tenant context resolved from the JWT; revokes refresh tokens
+     * afterwards so other sessions cannot keep rotating credentials.
+     */
+    @Override
+    @Transactional
+    public void changePassword(
+            UserPrincipal principal,
+            TenantChangePasswordRequest request
+    ) {
+
+        TenantContext context =
+                TenantContextHolder.getContext();
+
+        if (context == null) {
+            throw new UnauthorizedException(
+                    "No tenant context on request",
+                    INVALID_CREDENTIALS
+            );
+        }
+
+        TenantUser user =
+                tenantUserService.findById(principal.getUserId())
+                        .orElseThrow(() ->
+                                ResourceNotFoundException.of(
+                                        "TenantUser",
+                                        principal.getUserId(),
+                                        USER_NOT_FOUND
+                                )
+                        );
+
+        if (!user.isEnabled()) {
+            throw new UnauthorizedException(
+                    "Account is disabled",
+                    ACCOUNT_DISABLED
+            );
+        }
+
+        if (!passwordEncoder.matches(
+                request.getCurrentPassword(),
+                user.getPasswordHash()
+        )) {
+            throw new UnauthorizedException(
+                    "Current password is incorrect",
+                    INVALID_CURRENT_PASSWORD
+            );
+        }
+
+        tenantUserService.updatePassword(
+                user.getId(),
+                request.getNewPassword()
+        );
+
+        refreshTokenService.deleteAllForUser(user.getId());
     }
 
 

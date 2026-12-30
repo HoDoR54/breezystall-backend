@@ -1,5 +1,6 @@
 package com.breezystall.tenant.auth.dto.res;
 
+import com.breezystall.tenant.user.enums.TwoFactorMethod;
 import lombok.Builder;
 
 import java.util.Set;
@@ -19,6 +20,14 @@ public record TenantAuthenticatedUserResponse(
         String email,
 
         RoleResponse role,
+
+        boolean enabled,
+
+        boolean emailVerified,
+
+        boolean twoFactorEnabled,
+
+        TwoFactorMethod twoFactorMethod,
 
         Set<String> permissions
 

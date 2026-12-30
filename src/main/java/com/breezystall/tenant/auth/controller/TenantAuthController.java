@@ -2,6 +2,7 @@ package com.breezystall.tenant.auth.controller;
 
 import com.breezystall.common.infrastructure.security.authentication.UserPrincipal;
 import com.breezystall.common.shared.web.ApiPath;
+import com.breezystall.tenant.auth.dto.req.TenantChangePasswordRequest;
 import com.breezystall.tenant.auth.dto.req.TenantForgotPasswordRequest;
 import com.breezystall.tenant.auth.dto.req.TenantLoginRequest;
 import com.breezystall.tenant.auth.dto.req.TenantResetPasswordRequest;
@@ -19,12 +20,14 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -117,6 +120,22 @@ public class TenantAuthController {
     ) {
 
         return tenantAuthService.me(principal);
+    }
+
+
+    @Operation(
+            summary = "change password",
+            description = "changes the authenticated user's password after "
+                    + "re-confirming the current one, and revokes refresh tokens."
+    )
+    @PostMapping("/change-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody TenantChangePasswordRequest request
+    ) {
+
+        tenantAuthService.changePassword(principal, request);
     }
 
 
