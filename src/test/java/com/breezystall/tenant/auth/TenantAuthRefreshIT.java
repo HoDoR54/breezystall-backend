@@ -50,6 +50,8 @@ class TenantAuthRefreshIT extends AbstractPostgresIT {
         assertThat(meData.get("emailVerified").asBoolean()).isTrue();
         assertThat(meData.get("twoFactorEnabled").asBoolean()).isFalse();
         assertThat(meData.get("twoFactorMethod").isNull()).isTrue();
+        // Temporary-password accounts must reset before other endpoints work.
+        assertThat(meData.get("mustChangePassword").asBoolean()).isTrue();
 
         // ---- refresh ---------------------------------------------------------
         JsonNode refreshed = postForData(

@@ -236,12 +236,11 @@ class PlatformBillingIT extends AbstractPostgresIT {
                 "roleId", role.get("id").asText()
         ), adminToken);
 
-        JsonNode login = postForData(
-                "/api/v1/platform/auth/login",
-                Map.of("email", email, "password", "password-123"),
-                null
-        );
-        String limitedToken = login.get("accessToken").asText();
+        // Admin-created users start on a temporary password — clear the
+        // first-login flag before asserting permission denials (a flagged
+        // token is rejected with 401 before RBAC even runs).
+        String limitedToken = platformAccessTokenAfterPasswordChange(
+                email, "password-123", "it-billing-password-" + uniqueSuffix());
 
         ResponseEntity<JsonNode> denied = exchange(
                 HttpMethod.GET, PLANS, null, limitedToken);

@@ -35,6 +35,18 @@ class TenantChangePasswordIT extends AbstractPostgresIT {
         );
         String accessToken = login.get("accessToken").asText();
         String refreshToken = login.get("refreshToken").asText();
+        // Temporary-password accounts are flagged until they pick a new one.
+        assertThat(login.get("user").get("mustChangePassword").asBoolean()).isTrue();
+
+        // Reusing the current password as the new one is rejected.
+        ResponseEntity<JsonNode> unchanged = exchange(
+                HttpMethod.POST, "/api/v1/tenant/auth/change-password",
+                Map.of("currentPassword", tempPassword, "newPassword", tempPassword),
+                accessToken
+        );
+        assertThat(unchanged.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(unchanged.getBody().get("errorCode").asText())
+                .isEqualTo("AUTH_PASSWORD_UNCHANGED");
 
         // Wrong current password is rejected.
         ResponseEntity<JsonNode> wrongCurrent = exchange(
@@ -68,6 +80,7 @@ class TenantChangePasswordIT extends AbstractPostgresIT {
                 null
         );
         assertThat(newLogin.get("accessToken").asText()).isNotBlank();
+        assertThat(newLogin.get("user").get("mustChangePassword").asBoolean()).isFalse();
 
         // Refresh tokens issued before the change are revoked.
         ResponseEntity<JsonNode> staleRefresh = exchange(

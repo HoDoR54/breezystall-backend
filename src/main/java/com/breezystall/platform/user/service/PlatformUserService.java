@@ -81,7 +81,7 @@ public class PlatformUserService {
     )
     public PlatformUserResponse create(CreatePlatformUserRequest request) {
 
-        return create(request, true, false);
+        return create(request, true, false, true);
     }
 
 
@@ -98,14 +98,15 @@ public class PlatformUserService {
     )
     public PlatformUserResponse createSystemUser(CreatePlatformUserRequest request) {
 
-        return create(request, false, true);
+        return create(request, false, true, false);
     }
 
 
     private PlatformUserResponse create(
             CreatePlatformUserRequest request,
             boolean sendCredentialsEmail,
-            boolean allowSystemRole
+            boolean allowSystemRole,
+            boolean mustChangePassword
     ) {
 
         if (platformUserRepository.existsByEmail(request.getEmail())) {
@@ -126,6 +127,7 @@ public class PlatformUserService {
                         : requireAssignableRole(request.getRoleId(), null))
                 .enabled(true)
                 .emailVerified(true)
+                .mustChangePassword(mustChangePassword)
                 .build();
 
 
@@ -298,6 +300,22 @@ public class PlatformUserService {
         return platformUserMapper.toResponse(
                 platformUserRepository.save(user)
         );
+    }
+
+
+    /**
+     * Self-service password update. Any successful change also clears the
+     * first-login flag — the account now holds a user-chosen credential.
+     */
+    @Transactional
+    public void updatePassword(UUID userId, String newPassword) {
+
+        PlatformUser user = findById(userId);
+
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.setMustChangePassword(false);
+
+        platformUserRepository.save(user);
     }
 
 

@@ -29,6 +29,8 @@ public record TenantAuthenticatedUserResponse(
 
         TwoFactorMethod twoFactorMethod,
 
+        boolean mustChangePassword,
+
         Set<String> permissions
 
 ) {

@@ -2,6 +2,7 @@ package com.breezystall.platform.auth.controller;
 
 import com.breezystall.common.shared.web.ApiPath;
 import com.breezystall.common.infrastructure.security.authentication.UserPrincipal;
+import com.breezystall.platform.auth.dto.req.ChangePasswordRequest;
 import com.breezystall.platform.auth.dto.req.LoginRequest;
 import com.breezystall.platform.auth.dto.req.LogoutRequest;
 import com.breezystall.platform.auth.dto.req.RefreshTokenRequest;
@@ -44,6 +45,19 @@ public class PlatformAuthController {
             @AuthenticationPrincipal UserPrincipal principal
     ) {
         return platformAuthService.me(principal);
+    }
+
+    @PostMapping("/change-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            summary = "change password",
+            description = "Changes the current user's password after verifying the current password."
+    )
+    public void changePassword(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody ChangePasswordRequest request
+    ) {
+        platformAuthService.changePassword(principal, request);
     }
 
     @PostMapping("/refresh")

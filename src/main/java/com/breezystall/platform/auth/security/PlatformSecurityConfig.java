@@ -21,7 +21,9 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class PlatformSecurityConfig {
 
     private static final String[] PLATFORM_PUBLIC_ENDPOINTS = {
-            "/api/v1/platform/auth/**"
+            "/api/v1/platform/auth/login",
+            "/api/v1/platform/auth/refresh",
+            "/api/v1/platform/auth/logout"
     };
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;

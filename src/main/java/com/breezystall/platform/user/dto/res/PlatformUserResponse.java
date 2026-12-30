@@ -24,6 +24,8 @@ public class PlatformUserResponse {
 
     private boolean emailVerified;
 
+    private boolean mustChangePassword;
+
     private Instant createdAt;
 
     private Instant updatedAt;

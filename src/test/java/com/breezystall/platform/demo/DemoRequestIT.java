@@ -97,9 +97,17 @@ class DemoRequestIT extends AbstractPostgresIT {
             }
         }
 
-        // The provisioned workspace actually works: owner can log in.
+        // The provisioned workspace actually works: owner can log in. The
+        // admin-issued temporary password means the first-login reset is
+        // still required.
         String tenantToken = tenantAccessToken(slug, email, temporaryPassword);
         assertThat(tenantToken).isNotBlank();
+
+        ResponseEntity<JsonNode> me = exchange(
+                HttpMethod.GET, "/api/v1/tenant/auth/me", null, tenantToken);
+        assertThat(me.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(me.getBody().get("data").get("mustChangePassword").asBoolean())
+                .isTrue();
 
         // Double-approve is rejected.
         ResponseEntity<JsonNode> reapprove = exchange(

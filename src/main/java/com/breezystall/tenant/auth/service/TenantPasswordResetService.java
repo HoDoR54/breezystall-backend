@@ -97,6 +97,7 @@ public class TenantPasswordResetService {
 
         TenantUser user = token.getUser();
         user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.setMustChangePassword(false);
         tenantUserRepository.save(user);
 
         token.markUsed();

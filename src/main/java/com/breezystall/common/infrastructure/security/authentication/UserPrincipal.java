@@ -22,6 +22,7 @@ public class UserPrincipal implements UserDetails {
     private final String email;
     private final UserType type;
     private final boolean enabled;
+    private final boolean mustChangePassword;
     private final String password;
 
     @Builder.Default

@@ -2,10 +2,12 @@ package com.breezystall.platform.auth.service.impl;
 
 import com.breezystall.common.infrastructure.audit.AuditContext;
 import com.breezystall.common.infrastructure.audit.RequestMetadata;
+import com.breezystall.common.shared.exception.BusinessException;
 import com.breezystall.common.shared.exception.UnauthorizedException;
 import com.breezystall.common.infrastructure.security.authentication.UserPrincipal;
 import com.breezystall.common.infrastructure.security.jwt.JwtService;
 import com.breezystall.platform.audit.PlatformAuditRecorder;
+import com.breezystall.platform.auth.dto.req.ChangePasswordRequest;
 import com.breezystall.platform.auth.dto.req.LoginRequest;
 import com.breezystall.platform.auth.dto.req.LogoutRequest;
 import com.breezystall.platform.auth.dto.res.AuthenticatedUserResponse;
@@ -167,6 +169,53 @@ public class PlatformAuthServiceImpl implements PlatformAuthService {
                 user,
                 principal.getPermissions()
         );
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(
+            UserPrincipal principal,
+            ChangePasswordRequest request
+    ) {
+
+        PlatformUser user =
+                platformUserService.findById(
+                        principal.getUserId()
+                );
+
+        if (!user.isEnabled()) {
+            throw new UnauthorizedException(
+                    "Account is disabled",
+                    "AUTH_ACCOUNT_DISABLED"
+            );
+        }
+
+        if (!passwordEncoder.matches(
+                request.getCurrentPassword(),
+                user.getPasswordHash()
+        )) {
+            throw new UnauthorizedException(
+                    "Current password is incorrect",
+                    "AUTH_INVALID_CREDENTIALS"
+            );
+        }
+
+        if (passwordEncoder.matches(
+                request.getNewPassword(),
+                user.getPasswordHash()
+        )) {
+            throw new BusinessException(
+                    "New password must be different from the current password",
+                    "AUTH_PASSWORD_UNCHANGED"
+            );
+        }
+
+        platformUserService.updatePassword(
+                user.getId(),
+                request.getNewPassword()
+        );
+
+        platformRefreshTokenService.revokeAllByUser(user);
     }
 
     @Override

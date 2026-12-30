@@ -32,7 +32,15 @@ public class TenantRootUserWriter {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public TenantUser write(String email, String rawPassword) {
 
-        return write("Root", "Administrator", email, rawPassword);
+        // Admin-created tenants always start on a generated temporary
+        // password, so the owner must replace it on first login.
+        return write(
+                "Root",
+                "Administrator",
+                email,
+                rawPassword,
+                true
+        );
     }
 
 
@@ -41,7 +49,8 @@ public class TenantRootUserWriter {
             String firstName,
             String lastName,
             String email,
-            String rawPassword
+            String rawPassword,
+            boolean mustChangePassword
     ) {
 
         TenantRole rootRole =
@@ -55,6 +64,7 @@ public class TenantRootUserWriter {
                 .role(rootRole)
                 .enabled(true)
                 .emailVerified(true)
+                .mustChangePassword(mustChangePassword)
                 .build();
 
 

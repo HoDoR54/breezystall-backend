@@ -173,7 +173,7 @@ class TenantTwoFactorIT extends AbstractPostgresIT {
 
         ResponseEntity<JsonNode> ok = exchange(
                 HttpMethod.POST, "/api/v1/tenant/auth/two-factor/disable",
-                Map.of("password", f.tempPassword()), accessToken);
+                Map.of("password", f.password()), accessToken);
         assertThat(ok.getStatusCode().is2xxSuccessful()).isTrue();
 
         // 2FA off — login issues tokens directly again.
@@ -258,7 +258,7 @@ class TenantTwoFactorIT extends AbstractPostgresIT {
 
     // ---------- helpers ----------
 
-    private record Fixture(String slug, String email, String tempPassword) {
+    private record Fixture(String slug, String email, String password) {
     }
 
 
@@ -268,11 +268,20 @@ class TenantTwoFactorIT extends AbstractPostgresIT {
         String email = "root-" + suffix + "@example.com";
         JsonNode tenant = createTenant(
                 "2FA Tenant " + suffix, email, "tenant_2fa_" + suffix, platformToken);
-        return new Fixture(
-                tenant.get("slug").asText(),
-                email,
-                tenant.get("rootUser").get("temporaryPassword").asText()
-        );
+        String slug = tenant.get("slug").asText();
+        String tempPassword = tenant.get("rootUser").get("temporaryPassword").asText();
+
+        // 2FA endpoints are not reachable while mustChangePassword is set —
+        // clear the flag first so every test starts from a normal session.
+        String password = "it-2fa-password-" + suffix;
+        String tempToken = tenantAccessToken(slug, email, tempPassword);
+        ResponseEntity<JsonNode> changed = exchange(
+                HttpMethod.POST, "/api/v1/tenant/auth/change-password",
+                Map.of("currentPassword", tempPassword, "newPassword", password),
+                tempToken);
+        assertThat(changed.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+
+        return new Fixture(slug, email, password);
     }
 
 
@@ -282,7 +291,7 @@ class TenantTwoFactorIT extends AbstractPostgresIT {
                 Map.of(
                         "tenantSlug", f.slug(),
                         "email", f.email(),
-                        "password", f.tempPassword()
+                        "password", f.password()
                 ),
                 null
         );

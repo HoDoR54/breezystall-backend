@@ -76,7 +76,8 @@ class FileUploadIT extends AbstractPostgresIT {
         String tenantId = tenant.get("id").asText();
         String slug = tenant.get("slug").asText();
         String tempPassword = tenant.get("rootUser").get("temporaryPassword").asText();
-        String tenantToken = tenantAccessToken(slug, contactEmail, tempPassword);
+        String tenantToken = tenantAccessTokenAfterPasswordChange(
+                slug, contactEmail, tempPassword, "it-files-password-" + suffix);
 
         stubStorage();
         ResponseEntity<JsonNode> response = upload("/api/v1/tenant/files", tenantToken);
@@ -121,11 +122,8 @@ class FileUploadIT extends AbstractPostgresIT {
                 ),
                 adminToken
         );
-        String platformToken = postForData(
-                "/api/v1/platform/auth/login",
-                Map.of("email", platformEmail, "password", "password-123"),
-                null
-        ).get("accessToken").asText();
+        String platformToken = platformAccessTokenAfterPasswordChange(
+                platformEmail, "password-123", "it-platform-password-" + uniqueSuffix());
 
         ResponseEntity<JsonNode> platformDenied = upload("/api/v1/platform/files", platformToken);
         assertThat(platformDenied.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
@@ -140,10 +138,11 @@ class FileUploadIT extends AbstractPostgresIT {
                 adminToken
         );
         String slug = tenant.get("slug").asText();
-        String rootToken = tenantAccessToken(
+        String rootToken = tenantAccessTokenAfterPasswordChange(
                 slug,
                 contactEmail,
-                tenant.get("rootUser").get("temporaryPassword").asText()
+                tenant.get("rootUser").get("temporaryPassword").asText(),
+                "it-root-password-" + suffix
         );
 
         JsonNode tenantRole = postForData(
@@ -166,7 +165,8 @@ class FileUploadIT extends AbstractPostgresIT {
                 ),
                 rootToken
         );
-        String memberToken = tenantAccessToken(slug, memberEmail, "password123");
+        String memberToken = tenantAccessTokenAfterPasswordChange(
+                slug, memberEmail, "password123", "it-member-password-" + suffix);
 
         ResponseEntity<JsonNode> tenantDenied = upload("/api/v1/tenant/files", memberToken);
         assertThat(tenantDenied.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);

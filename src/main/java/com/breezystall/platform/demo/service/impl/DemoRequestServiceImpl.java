@@ -133,7 +133,9 @@ public class DemoRequestServiceImpl implements DemoRequestService {
 
         // Joins this transaction for the master-database work; the tenant
         // database write inside runs REQUIRES_NEW via the root user writer.
-        String slug = tenantSignupProvisioner.provision(signup);
+        // The password is admin-generated, so the owner must replace it on
+        // first login.
+        String slug = tenantSignupProvisioner.provision(signup, true);
 
         demoRequest.setStatus(DemoRequestStatus.APPROVED);
         demoRequest.setTenantSlug(slug);

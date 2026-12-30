@@ -32,7 +32,8 @@ class TenantUserSoftDeleteIT extends AbstractPostgresIT {
         String slug = tenant.get("slug").asText();
         String tempPassword = tenant.get("rootUser").get("temporaryPassword").asText();
 
-        String tenantToken = tenantAccessToken(slug, contactEmail, tempPassword);
+        String tenantToken = tenantAccessTokenAfterPasswordChange(
+                slug, contactEmail, tempPassword, "it-sd-password-" + suffix);
 
         // The ROOT user's role id is the only role that exists in a fresh
         // tenant DB (role management endpoints do not exist yet).

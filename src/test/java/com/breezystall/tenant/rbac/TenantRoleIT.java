@@ -34,13 +34,9 @@ class TenantRoleIT extends AbstractPostgresIT {
                 "Role Tenant " + suffix, contactEmail, databaseName, platformToken);
         String slug = tenant.get("slug").asText();
         String tempPassword = tenant.get("rootUser").get("temporaryPassword").asText();
-
-        JsonNode login = postForData(
-                "/api/v1/tenant/auth/login",
-                Map.of("tenantSlug", slug, "email", contactEmail, "password", tempPassword),
-                null
-        );
-        String rootToken = login.get("accessToken").asText();
+        String rootPassword = "it-root-password-" + suffix;
+        String rootToken = tenantAccessTokenAfterPasswordChange(
+                slug, contactEmail, tempPassword, rootPassword);
 
         // ---- permission catalog ----------------------------------------------
         ResponseEntity<JsonNode> permissions = exchange(
@@ -105,7 +101,9 @@ class TenantRoleIT extends AbstractPostgresIT {
         );
         UUID memberId = UUID.fromString(member.get("id").asText());
 
-        String memberToken = tenantAccessToken(slug, memberEmail, "password123");
+        String memberPassword = "it-member-password-" + suffix;
+        String memberToken = tenantAccessTokenAfterPasswordChange(
+                slug, memberEmail, "password123", memberPassword);
 
         // tenant_user:read granted -> users list works.
         ResponseEntity<JsonNode> memberUsers = exchange(
@@ -139,7 +137,7 @@ class TenantRoleIT extends AbstractPostgresIT {
 
         // Re-login picks up the new permission set: member can now read roles
         // but not users.
-        String memberToken2 = tenantAccessToken(slug, memberEmail, "password123");
+        String memberToken2 = tenantAccessToken(slug, memberEmail, memberPassword);
         ResponseEntity<JsonNode> memberRoles2 = exchange(
                 HttpMethod.GET, "/api/v1/tenant/roles?page=0&size=10", null, memberToken2);
         assertThat(memberRoles2.getStatusCode()).isEqualTo(HttpStatus.OK);

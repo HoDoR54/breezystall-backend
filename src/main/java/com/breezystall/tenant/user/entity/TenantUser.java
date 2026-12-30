@@ -61,6 +61,15 @@ public class TenantUser extends AuditableEntity {
     @Column(nullable = false)
     private boolean emailVerified = false;
 
+    /**
+     * True while the account still holds an admin-issued temporary password.
+     * Cleared by any successful password change/reset; carried into the access
+     * token so non-auth endpoints can be refused until then.
+     */
+    @Builder.Default
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword = false;
+
     @Builder.Default
     @Column(name = "deleted_at")
     private Instant deletedAt = null;

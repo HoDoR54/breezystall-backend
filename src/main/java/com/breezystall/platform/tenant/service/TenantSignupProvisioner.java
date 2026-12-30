@@ -15,7 +15,11 @@ public interface TenantSignupProvisioner {
      * Creates the tenant row, its database, migrations, and the owner's ROOT
      * user with the requested credentials.
      *
+     * @param mustChangePassword true when {@code request.getPassword()} is an
+     *                           admin-issued temporary password (demo-request
+     *                           approval); false when the owner chose it
+     *                           themselves (self-service signup)
      * @return the tenant slug that was assigned
      */
-    String provision(TenantSignupRequest request);
+    String provision(TenantSignupRequest request, boolean mustChangePassword);
 }

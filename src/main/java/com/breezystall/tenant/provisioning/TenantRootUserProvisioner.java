@@ -80,13 +80,17 @@ public class TenantRootUserProvisioner {
      * Self-service signup variant: same migrate + ROOT-role user, but with the
      * owner's real name and their own chosen password instead of a generated
      * temporary one. Returns the created user; no credentials to hand over.
+     * {@code mustChangePassword} stays false for self-signup (the owner chose
+     * the password) and is set when an admin-issued temporary password is used
+     * (e.g. demo-request approval).
      */
     public TenantUser provisionOwner(
             Tenant tenant,
             String firstName,
             String lastName,
             String email,
-            String password
+            String password,
+            boolean mustChangePassword
     ) {
 
         tenantMigrationRunner.migrate(tenant.getDatabaseName());
@@ -96,7 +100,8 @@ public class TenantRootUserProvisioner {
                         firstName,
                         lastName,
                         email,
-                        password
+                        password,
+                        mustChangePassword
                 )
         );
     }

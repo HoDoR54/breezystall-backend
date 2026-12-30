@@ -31,6 +31,7 @@ public class JwtService {
     private static final String CLAIM_EMAIL = "email";
     private static final String CLAIM_TYPE = "type";
     private static final String CLAIM_ENABLED = "enabled";
+    private static final String CLAIM_MUST_CHANGE_PASSWORD = "mustChangePassword";
     private static final String CLAIM_PERMISSIONS = "permissions";
 
     private static final String TOKEN_PURPOSE_CLAIM = "purpose";
@@ -100,6 +101,10 @@ public class JwtService {
                 .claim(
                         CLAIM_ENABLED,
                         principal.isEnabled()
+                )
+                .claim(
+                        CLAIM_MUST_CHANGE_PASSWORD,
+                        principal.isMustChangePassword()
                 )
                 .claim(
                         CLAIM_PERMISSIONS,
@@ -366,6 +371,14 @@ public class JwtService {
                         Boolean.TRUE.equals(
                                 claims.get(
                                         CLAIM_ENABLED,
+                                        Boolean.class
+                                )
+                        )
+                )
+                .mustChangePassword(
+                        Boolean.TRUE.equals(
+                                claims.get(
+                                        CLAIM_MUST_CHANGE_PASSWORD,
                                         Boolean.class
                                 )
                         )

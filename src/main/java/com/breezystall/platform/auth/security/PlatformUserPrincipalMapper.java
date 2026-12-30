@@ -18,6 +18,7 @@ public class PlatformUserPrincipalMapper {
                 .email(user.getEmail())
                 .type(UserType.PLATFORM)
                 .enabled(user.isEnabled())
+                .mustChangePassword(user.isMustChangePassword())
                 .password(user.getPasswordHash())
                 .permissions(permissions)
                 .build();

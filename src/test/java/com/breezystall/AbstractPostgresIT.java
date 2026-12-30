@@ -7,6 +7,7 @@ import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -128,6 +129,47 @@ public abstract class AbstractPostgresIT {
                 null
         );
         return data.get("accessToken").asText();
+    }
+
+    /**
+     * Admin-created/temporary-password accounts carry {@code mustChangePassword}
+     * and cannot call non-auth endpoints until they set a new password. This
+     * performs that self-service change (reachable while the flag is set) and
+     * returns a fresh access token for the new password.
+     */
+    protected String tenantAccessTokenAfterPasswordChange(
+            String slug, String email, String currentPassword, String newPassword) {
+        String tempToken = tenantAccessToken(slug, email, currentPassword);
+        ResponseEntity<JsonNode> changed = exchange(
+                HttpMethod.POST,
+                "/api/v1/tenant/auth/change-password",
+                Map.of("currentPassword", currentPassword, "newPassword", newPassword),
+                tempToken
+        );
+        assertThat(changed.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        return tenantAccessToken(slug, email, newPassword);
+    }
+
+    /** Platform-side equivalent of {@link #tenantAccessTokenAfterPasswordChange}. */
+    protected String platformAccessTokenAfterPasswordChange(
+            String email, String currentPassword, String newPassword) {
+        String tempToken = postForData(
+                "/api/v1/platform/auth/login",
+                Map.of("email", email, "password", currentPassword),
+                null
+        ).get("accessToken").asText();
+        ResponseEntity<JsonNode> changed = exchange(
+                HttpMethod.POST,
+                "/api/v1/platform/auth/change-password",
+                Map.of("currentPassword", currentPassword, "newPassword", newPassword),
+                tempToken
+        );
+        assertThat(changed.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        return postForData(
+                "/api/v1/platform/auth/login",
+                Map.of("email", email, "password", newPassword),
+                null
+        ).get("accessToken").asText();
     }
 
     // ---------- HTTP helpers ----------

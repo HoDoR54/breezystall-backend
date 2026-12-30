@@ -21,7 +21,9 @@ public class TenantSignupServiceImpl implements TenantSignupService {
     @Override
     public TenantSignupResponse signup(TenantSignupRequest request) {
 
-        String slug = tenantSignupProvisioner.provision(request);
+        // Self-service signup: the owner picked their own password, so no
+        // forced first-login reset.
+        String slug = tenantSignupProvisioner.provision(request, false);
 
         // Runs after the provisioning transaction has committed — login sets
         // TenantContextHolder itself and must not share the master connection.

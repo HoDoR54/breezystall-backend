@@ -18,6 +18,8 @@ public record AuthenticatedUserResponse(
 
         RoleResponse role,
 
+        boolean mustChangePassword,
+
         Set<String> permissions
 
 ) {

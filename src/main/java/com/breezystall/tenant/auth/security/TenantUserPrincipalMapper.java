@@ -23,6 +23,7 @@ public class TenantUserPrincipalMapper {
                 .email(user.getEmail())
                 .type(UserType.TENANT)
                 .enabled(user.isEnabled())
+                .mustChangePassword(user.isMustChangePassword())
                 .password(user.getPasswordHash())
                 .permissions(permissions)
                 .build();

@@ -109,6 +109,8 @@ class TenantPasswordResetIT extends AbstractPostgresIT {
                 null
         );
         assertThat(newLogin.get("accessToken").asText()).isNotBlank();
+        // A password reset also clears the first-login flag.
+        assertThat(newLogin.get("user").get("mustChangePassword").asBoolean()).isFalse();
 
         // The pre-reset refresh token was revoked.
         ResponseEntity<JsonNode> staleRefresh = exchange(

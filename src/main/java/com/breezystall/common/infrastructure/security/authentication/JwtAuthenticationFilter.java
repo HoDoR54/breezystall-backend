@@ -14,10 +14,23 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+    /**
+     * Authenticated self-service endpoints an account may still call while
+     * {@code mustChangePassword} is set. Everything else is treated as
+     * unauthenticated until the password is changed and the user logs in again.
+     */
+    private static final Set<String> PASSWORD_CHANGE_ALLOWED_PATHS = Set.of(
+            "/api/v1/platform/auth/me",
+            "/api/v1/platform/auth/change-password",
+            "/api/v1/tenant/auth/me",
+            "/api/v1/tenant/auth/change-password"
+    );
 
     private final JwtConstants jwtConstants;
     private final JwtService jwtService;
@@ -37,6 +50,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         try {
             UserPrincipal principal = jwtService.extractPrincipal(token);
+
+            if (principal.isMustChangePassword()
+                    && !PASSWORD_CHANGE_ALLOWED_PATHS.contains(request.getRequestURI())) {
+                throw new JwtAuthenticationException("Password change required");
+            }
+
             authenticate(principal, request);
         } catch (JwtAuthenticationException ex) {
             SecurityContextHolder.clearContext();

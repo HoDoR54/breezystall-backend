@@ -26,6 +26,7 @@ public class PlatformAuthMapper {
                                 .name(user.getRole().getName())
                                 .build()
                 )
+                .mustChangePassword(user.isMustChangePassword())
                 .permissions(permissions)
                 .build();
     }

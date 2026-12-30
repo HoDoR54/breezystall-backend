@@ -27,7 +27,10 @@ public class TenantSignupProvisionerImpl implements TenantSignupProvisioner {
 
 
     @Override
-    public String provision(TenantSignupRequest request) {
+    public String provision(
+            TenantSignupRequest request,
+            boolean mustChangePassword
+    ) {
 
         String[] slugAndDatabaseName =
                 resolveUniqueNames(request.getShopName());
@@ -61,7 +64,8 @@ public class TenantSignupProvisionerImpl implements TenantSignupProvisioner {
                     nameParts[0],
                     nameParts[1],
                     request.getEmail().trim(),
-                    request.getPassword()
+                    request.getPassword(),
+                    mustChangePassword
             );
             return slug;
         } catch (RuntimeException ex) {

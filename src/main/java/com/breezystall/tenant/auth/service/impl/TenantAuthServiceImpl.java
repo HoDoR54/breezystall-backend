@@ -7,6 +7,7 @@ import com.breezystall.common.infrastructure.security.totp.TotpService;
 import com.breezystall.common.infrastructure.tenant.TenantContext;
 import com.breezystall.common.infrastructure.tenant.TenantContextHolder;
 import com.breezystall.common.infrastructure.tenant.TenantLookupService;
+import com.breezystall.common.shared.exception.BusinessException;
 import com.breezystall.common.shared.exception.ResourceNotFoundException;
 import com.breezystall.common.shared.exception.UnauthorizedException;
 import com.breezystall.tenant.auth.dto.req.TenantChangePasswordRequest;
@@ -451,6 +452,16 @@ public class TenantAuthServiceImpl implements TenantAuthService {
             throw new UnauthorizedException(
                     "Current password is incorrect",
                     INVALID_CURRENT_PASSWORD
+            );
+        }
+
+        if (passwordEncoder.matches(
+                request.getNewPassword(),
+                user.getPasswordHash()
+        )) {
+            throw new BusinessException(
+                    "New password must be different from the current password",
+                    "AUTH_PASSWORD_UNCHANGED"
             );
         }
 

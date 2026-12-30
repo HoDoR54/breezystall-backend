@@ -68,6 +68,7 @@ public class TenantUserServiceImpl implements TenantUserService {
                 .role(role)
                 .enabled(true)
                 .emailVerified(true)
+                .mustChangePassword(true)
                 .build();
 
 
@@ -164,6 +165,7 @@ public class TenantUserServiceImpl implements TenantUserService {
         user.setPasswordHash(
                 passwordEncoder.encode(newPassword)
         );
+        user.setMustChangePassword(false);
 
         tenantUserRepository.save(user);
     }
